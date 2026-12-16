@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Makes phones use their real width instead of pretending to be a desktop. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Turn your study PDFs into flashcards and quizzes, privately in your browser.">
+  <title>FlashQuiz</title>
+  <!-- A small icon drawn as text (SVG), so no separate image file is needed. -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M18 5 8 18h7l-1 9 10-13h-7z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+  <!-- type="module" lets main.js import code from other files. -->
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="container navbar-content">
+      <a class="logo" href="#home" aria-label="FlashQuiz home">
+        <svg class="logo-icon" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8"></rect>
+          <path d="M18 5 8 18h7l-1 9 10-13h-7z"></path>
+        </svg>
+        FlashQuiz
+      </a>
+
+      <!-- Each link changes the part of the address after "#".
+           main.js notices the change and shows the matching screen. -->
+      <nav aria-label="Main">
+        <ul class="nav-links">
+          <li><a class="nav-link" href="#home">Home</a></li>
+          <li><a class="nav-link" href="#study">Study</a></li>
+          <li><a class="nav-link" href="#setup">Quiz setup</a></li>
+          <li><a class="nav-link" href="#quiz">Quiz</a></li>
+          <li><a class="nav-link" href="#results">Results</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- Every screen is a <section> with a data-screen name.
+         The "hidden" attribute keeps all but one out of sight.
+         tabindex="-1" on a heading lets JavaScript move focus to it. -->
+
+    <!-- SCREEN 1: Home and PDF upload -->
+    <section data-screen="home" aria-labelledby="home-heading">
+      <div class="hero">
+        <div class="container hero-content">
+          <div>
+            <p class="tagline">Learn. Recall. Master.</p>
+            <h1 id="home-heading" tabindex="-1">Turn your study PDFs into flashcards and quizzes</h1>
+            <p class="hero-text">Upload your lecture notes, practise with flashcards, then test what you remember.</p>
+          </div>
+
+          <div class="card upload-card">
+            <h2>Upload a PDF</h2>
+            <div class="upload-area">
+              <svg class="upload-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"></path>
+              </svg>
+              <p>Drag and drop your PDF here</p>
+              <button class="button" type="button" disabled>Choose a PDF</button>
+            </div>
+            <p class="note">Uploading is not available yet. It arrives in Milestone 2.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="container">
+        <h2 class="section-heading">How it works</h2>
+        <ol class="steps">
+          <li class="card">
+            <h3>1. Upload</h3>
+            <p>Choose a PDF containing selectable text. It will be read on your own device.</p>
+          </li>
+          <li class="card">
+            <h3>2. Study</h3>
+            <p>Flip through the flashcards and mark the ones you need to revise.</p>
+          </li>
+          <li class="card">
+            <h3>3. Test yourself</h3>
+            <p>Take a graded quiz, or see how long a streak you can build in unlimited mode.</p>
+          </li>
+        </ol>
+
+        <div class="card">
+          <h2>What to expect</h2>
+          <p>FlashQuiz finds flashcards by looking for sentence patterns, such as definitions. It does not use AI, so it works best on clearly written notes and will miss some ideas. It cannot read scanned pages, equations or diagrams.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: Flashcard study -->
+    <section class="container" data-screen="study" aria-labelledby="study-heading" hidden>
+      <h1 id="study-heading" tabindex="-1">Study flashcards</h1>
+      <div class="card placeholder">
+        <h2>No flashcards yet</h2>
+        <p>This is where you will flip through your flashcards. Study mode arrives in Milestone 4.</p>
+        <a class="button" href="#home">Back to home</a>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: Quiz configuration -->
+    <section class="container" data-screen="setup" aria-labelledby="setup-heading" hidden>
+      <h1 id="setup-heading" tabindex="-1">Set up your quiz</h1>
+      <div class="card placeholder">
+        <h2>No questions yet</h2>
+        <p>This is where you will choose the number of questions or unlimited mode. Quiz setup arrives in Milestone 5.</p>
+        <a class="button" href="#home">Back to home</a>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: Active quiz -->
+    <section class="container" data-screen="quiz" aria-labelledby="quiz-heading" hidden>
+      <h1 id="quiz-heading" tabindex="-1">Quiz</h1>
+      <div class="card placeholder">
+        <h2>No quiz in progress</h2>
+        <p>This is where you will answer questions and get immediate feedback. Quizzes arrive in Milestone 5.</p>
+        <a class="button" href="#home">Back to home</a>
+      </div>
+    </section>
+
+    <!-- SCREEN 5: Results and performance -->
+    <section class="container" data-screen="results" aria-labelledby="results-heading" hidden>
+      <h1 id="results-heading" tabindex="-1">Your results</h1>
+      <div class="card placeholder">
+        <h2>No results yet</h2>
+        <p>This is where you will see your score, grade and the questions to review. Results arrive in Milestone 5.</p>
+        <a class="button" href="#home">Back to home</a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="container footer">
+    <p>FlashQuiz is a student project.</p>
+  </footer>
+
+</body>
+</html>
