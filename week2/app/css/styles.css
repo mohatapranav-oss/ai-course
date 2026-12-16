@@ -1,0 +1,322 @@
+/* ---------- 1. Design values ----------
+   Variables defined once and reused everywhere with var(--name).
+   Changing a colour here changes it across the whole site. */
+:root {
+  --navy: #14183d;
+  --indigo: #4f46e5;
+  --indigo-dark: #3f37c4;
+  --purple: #6d28d9;
+  --lavender: #c7c9ff;
+  --page: #f5f6fc;
+  --white: #ffffff;
+  --text: #1e2347;
+  --text-soft: #505674;
+  --border: #d9dcee;
+
+  --radius: 16px;
+  --radius-small: 10px;
+  --shadow: 0 4px 16px rgb(20 24 61 / 0.08);
+  --shadow-raised: 0 10px 28px rgb(20 24 61 / 0.14);
+}
+
+/* ---------- 2. Base styles ---------- */
+
+/* Include padding and borders in an element's width, so sizes are predictable. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 0.5rem;
+  line-height: 1.2;
+}
+
+/* clamp(minimum, preferred, maximum) scales the text with the window. */
+h1 {
+  font-size: clamp(1.8rem, 5vw, 2.8rem);
+}
+
+h2 {
+  font-size: 1.35rem;
+}
+
+h3 {
+  font-size: 1.1rem;
+}
+
+p {
+  margin: 0 0 1rem;
+}
+
+/* Centres content and stops lines becoming too long on wide monitors. */
+.container {
+  width: 100%;
+  max-width: 1100px;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+/* A clear outline for people using the keyboard. */
+:focus-visible {
+  outline: 3px solid var(--purple);
+  outline-offset: 3px;
+}
+
+/* Headings receive focus from JavaScript, not from the user, so no outline. */
+h1:focus {
+  outline: none;
+}
+
+/* ---------- 3. Navigation bar ---------- */
+.navbar {
+  background: var(--navy);
+}
+
+.navbar-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding-block: 0.8rem;
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--white);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.logo-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.logo-icon rect {
+  fill: var(--indigo);
+}
+
+.logo-icon path {
+  fill: var(--white);
+}
+
+.nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav-link {
+  display: block;
+  padding: 0.5rem 0.8rem;
+  border-radius: var(--radius-small);
+  color: var(--lavender);
+  text-decoration: none;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.nav-link:hover {
+  background: rgb(255 255 255 / 0.12);
+  color: var(--white);
+}
+
+/* navigation.js puts aria-current on the link for the visible screen. */
+.nav-link[aria-current="page"] {
+  background: var(--indigo);
+  color: var(--white);
+}
+
+/* Purple would be hard to see on these dark backgrounds. */
+.navbar :focus-visible {
+  outline-color: var(--white);
+}
+
+/* ---------- 4. Reusable pieces ---------- */
+.card {
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--white);
+  box-shadow: var(--shadow);
+}
+
+.card p:last-child {
+  margin-bottom: 0;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.7rem 1.4rem;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: var(--indigo);
+  color: var(--white);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--indigo-dark);
+  box-shadow: var(--shadow);
+  transform: translateY(-2px);
+}
+
+.button:disabled {
+  background: var(--border);
+  color: var(--text-soft);
+  cursor: not-allowed;
+}
+
+.note {
+  color: var(--text-soft);
+  font-size: 0.9rem;
+}
+
+/* ---------- 5. Home screen ---------- */
+.hero {
+  background: linear-gradient(135deg, var(--navy), var(--indigo-dark) 65%, var(--purple));
+  color: var(--white);
+}
+
+.hero-content {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: center;
+  gap: 3rem;
+  padding-block: 4.5rem;
+}
+
+.tagline {
+  color: var(--lavender);
+  font-weight: 600;
+}
+
+.hero-text {
+  max-width: 32rem;
+  font-size: 1.15rem;
+}
+
+.upload-card {
+  color: var(--text);
+  box-shadow: var(--shadow-raised);
+}
+
+.upload-area {
+  margin-block: 1rem;
+  padding: 1.75rem 1rem;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-small);
+  background: var(--page);
+  text-align: center;
+}
+
+.upload-icon {
+  width: 40px;
+  height: 40px;
+  fill: none;
+  stroke: var(--indigo);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.section-heading {
+  margin-block: 3rem 1rem;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.steps .card {
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.steps .card:hover {
+  box-shadow: var(--shadow-raised);
+  transform: translateY(-3px);
+}
+
+/* ---------- 6. Other screens ---------- */
+section.container {
+  padding-block: 3rem;
+}
+
+.placeholder {
+  margin-top: 1.5rem;
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+
+.placeholder .button {
+  margin-top: 0.5rem;
+}
+
+.footer {
+  padding-block: 2rem;
+  color: var(--text-soft);
+  font-size: 0.9rem;
+}
+
+/* ---------- 7. Smaller screens ----------
+   A media query applies its rules only when the condition is true. */
+
+/* Tablets and phones: stack the hero into one column. */
+@media (max-width: 820px) {
+  .hero-content {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    padding-block: 3rem;
+  }
+}
+
+/* Phones: stack the steps and tighten the navigation links. */
+@media (max-width: 600px) {
+  .steps {
+    grid-template-columns: 1fr;
+  }
+
+  .nav-links {
+    gap: 0;
+  }
+
+  .nav-link {
+    padding: 0.6rem 0.45rem;
+    font-size: 0.9rem;
+  }
+}
+
+/* ---------- 8. Reduced motion ----------
+   Some people ask their device to limit movement, which can cause nausea. */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
