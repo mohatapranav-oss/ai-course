@@ -1,0 +1,2 @@
+PowerShell is a command-line shell
+I can now manage files independently

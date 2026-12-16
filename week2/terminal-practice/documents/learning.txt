@@ -1,0 +1,2 @@
+I am learning PowerShell.
+Today is Week 2, Day 1.
