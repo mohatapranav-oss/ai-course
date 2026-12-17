@@ -196,6 +196,53 @@ h1:focus {
   cursor: not-allowed;
 }
 
+.button-secondary {
+  border: 1px solid var(--indigo);
+  background: var(--white);
+  color: var(--indigo);
+}
+
+.button-secondary:hover:not(:disabled) {
+  background: var(--page);
+}
+
+.button-danger {
+  border: 1px solid var(--red);
+  background: var(--white);
+  color: var(--red);
+}
+
+.button-danger:hover:not(:disabled) {
+  background: var(--red-soft);
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+/* With every button hidden, the row should not leave a gap. */
+.button-row:not(:has(.button:not([hidden]))) {
+  display: none;
+}
+
+dialog {
+  width: min(28rem, calc(100% - 2.5rem));
+  color: var(--text);
+}
+
+dialog .button-row {
+  justify-content: flex-end;
+  margin: 1.5rem 0 0;
+}
+
+/* The dimmed layer behind an open dialogue. */
+dialog::backdrop {
+  background: rgb(20 24 61 / 0.6);
+}
+
 .note {
   color: var(--text-soft);
   font-size: 0.9rem;

@@ -3,11 +3,6 @@
 import { getScreenNameFromAddress, showScreen } from "./navigation.js";
 import { initialiseHomeScreen } from "./screens/homeScreen.js";
 
-// Information shared between screens. Later milestones will add flashcards and quizzes.
-const appState = {
-  studyDocument: null,
-};
-
 function initialiseApp() {
   // The browser fires "hashchange" when the part of the address after "#" changes.
   // This covers navbar links, buttons, and the browser's Back and Forward buttons.
@@ -15,9 +10,7 @@ function initialiseApp() {
     showScreen(getScreenNameFromAddress());
   });
 
-  initialiseHomeScreen((studyDocument) => {
-    appState.studyDocument = studyDocument;
-  });
+  initialiseHomeScreen();
 
   // Show the right screen on first load, including after a refresh.
   showScreen(getScreenNameFromAddress(), false);
