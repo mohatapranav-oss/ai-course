@@ -1,0 +1,3 @@
+# Stop Git changing line endings in these files, which could corrupt them.
+*.pdf binary
+lib/** -text
