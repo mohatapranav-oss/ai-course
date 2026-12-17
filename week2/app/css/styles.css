@@ -12,6 +12,8 @@
   --text: #1e2347;
   --text-soft: #505674;
   --border: #d9dcee;
+  --red: #b42318;
+  --red-soft: #fef3f2;
 
   --radius: 16px;
   --radius-small: 10px;
@@ -58,6 +60,11 @@ h3 {
 
 p {
   margin: 0 0 1rem;
+}
+
+/* Some rules below set "display", which would otherwise override "hidden". */
+[hidden] {
+  display: none !important;
 }
 
 /* Centres content and stops lines becoming too long on wide monitors. */
@@ -230,6 +237,76 @@ h1:focus {
   border-radius: var(--radius-small);
   background: var(--page);
   text-align: center;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+/* homeScreen.js adds this class while a file is held over the area. */
+.upload-area.is-dragging {
+  border-color: var(--indigo);
+  background: var(--lavender);
+}
+
+.upload-status {
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* An empty status would otherwise leave a gap. */
+.upload-status:empty {
+  margin: 0;
+}
+
+progress {
+  width: 100%;
+  height: 0.6rem;
+  margin-bottom: 1rem;
+  accent-color: var(--indigo);
+}
+
+.error-message {
+  padding: 0.8rem 1rem;
+  border-left: 4px solid var(--red);
+  border-radius: var(--radius-small);
+  background: var(--red-soft);
+  color: var(--red);
+  overflow-wrap: anywhere;
+}
+
+/* Two columns: labels as narrow as possible, values in the remaining space. */
+.document-details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 1rem;
+  margin: 0 0 1rem;
+}
+
+.document-details dt {
+  color: var(--text-soft);
+}
+
+.document-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Extracted text preview (temporary, until Milestone 3) */
+details + details {
+  border-top: 1px solid var(--border);
+}
+
+summary {
+  padding-block: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* pre-wrap keeps the line breaks found in the PDF. */
+.page-text {
+  max-height: 20rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .upload-icon {

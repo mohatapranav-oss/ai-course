@@ -5,6 +5,9 @@
   <!-- Makes phones use their real width instead of pretending to be a desktop. -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Turn your study PDFs into flashcards and quizzes, privately in your browser.">
+  <!-- A security rule enforced by the browser: this page may only load files from, and
+       send data to, its own website. An uploaded PDF cannot be sent anywhere else. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>FlashQuiz</title>
   <!-- A small icon drawn as text (SVG), so no separate image file is needed. -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M18 5 8 18h7l-1 9 10-13h-7z' fill='white'/%3E%3C/svg%3E">
@@ -56,19 +59,42 @@
 
           <div class="card upload-card">
             <h2>Upload a PDF</h2>
-            <div class="upload-area">
+            <div class="upload-area" id="upload-area">
               <svg class="upload-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"></path>
               </svg>
               <p>Drag and drop your PDF here</p>
-              <button class="button" type="button" disabled>Choose a PDF</button>
+              <button class="button" id="choose-button" type="button">Choose a PDF</button>
+              <input id="file-input" type="file" accept=".pdf,application/pdf" aria-label="PDF file" hidden>
             </div>
-            <p class="note">Uploading is not available yet. It arrives in Milestone 2.</p>
+
+            <!-- role="status" and role="alert" make screen readers announce new text. -->
+            <p class="upload-status" id="upload-status" role="status"></p>
+            <progress id="upload-progress" aria-label="Pages read" hidden></progress>
+            <p class="error-message" id="upload-error" role="alert" hidden></p>
+
+            <dl class="document-details" id="document-details" hidden>
+              <dt>File</dt>
+              <dd id="detail-file-name"></dd>
+              <dt>Pages</dt>
+              <dd id="detail-page-count"></dd>
+              <dt>Status</dt>
+              <dd id="detail-status"></dd>
+            </dl>
+
+            <p class="note">Your PDF is read on this device and is never uploaded to a server.</p>
           </div>
         </div>
       </div>
 
       <div class="container">
+        <!-- Temporary: Milestone 3 replaces this preview with flashcards. -->
+        <div id="text-preview" hidden>
+          <h2 class="section-heading">Extracted text</h2>
+          <p>Compare this with your PDF. Flashcards will be made from it in Milestone 3.</p>
+          <div class="card" id="preview-pages"></div>
+        </div>
+
         <h2 class="section-heading">How it works</h2>
         <ol class="steps">
           <li class="card">
