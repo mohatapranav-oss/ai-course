@@ -2,7 +2,9 @@
 
 import { askToConfirm } from "../confirmDialog.js";
 import { countReadableCharacters, PdfReadError, readPdf } from "../pdfReader.js";
-import { clearSession, getSession, startSession } from "../studySession.js";
+import { createSampleFlashcards, sampleDocument } from "../sampleDeck.js";
+import { clearSession, getSession, setFlashcards, startSession } from "../studySession.js";
+import { resetFlashcardPreview, showFlashcardPreview, showReadyMadeCards } from "./flashcardPreview.js";
 
 // The elements this screen uses, found once by their id in index.html.
 const uploadArea = document.querySelector("#upload-area");
@@ -12,6 +14,7 @@ const chooseButton = document.querySelector("#choose-button");
 const cancelButton = document.querySelector("#cancel-button");
 const replaceButton = document.querySelector("#replace-button");
 const removeButton = document.querySelector("#remove-button");
+const sampleButton = document.querySelector("#sample-button");
 const uploadStatus = document.querySelector("#upload-status");
 const uploadProgress = document.querySelector("#upload-progress");
 const uploadError = document.querySelector("#upload-error");
@@ -22,11 +25,11 @@ const detailStatus = document.querySelector("#detail-status");
 const textPreview = document.querySelector("#text-preview");
 const previewPages = document.querySelector("#preview-pages");
 
-const uploadButtons = [chooseButton, cancelButton, replaceButton, removeButton];
+const uploadButtons = [chooseButton, cancelButton, replaceButton, removeButton, sampleButton];
 
 // Which buttons are visible in each state of the upload card.
 const buttonsByState = {
-  empty: [chooseButton],
+  empty: [chooseButton, sampleButton],
   reading: [cancelButton, replaceButton],
   ready: [replaceButton, removeButton],
 };
@@ -40,6 +43,7 @@ export function initialiseHomeScreen() {
   replaceButton.addEventListener("click", () => fileInput.click());
   cancelButton.addEventListener("click", resetUpload);
   removeButton.addEventListener("click", removeDocument);
+  sampleButton.addEventListener("click", openSampleDeck);
 
   fileInput.addEventListener("change", () => {
     const files = Array.from(fileInput.files);
@@ -127,6 +131,19 @@ async function handleFiles(files) {
   }
 }
 
+// Opens the ready-made sample deck in place of a PDF. It has no Generate step.
+async function openSampleDeck() {
+  if (!(await confirmLosingProgress("Open the sample deck?", "Open sample deck"))) {
+    return;
+  }
+  resetUpload();
+  const cards = createSampleFlashcards();
+  startSession(sampleDocument);
+  setFlashcards(cards);
+  showDocument(sampleDocument);
+  showReadyMadeCards(cards);
+}
+
 async function removeDocument() {
   if (await confirmLosingProgress("Remove this PDF?", "Remove PDF")) {
     resetUpload();
@@ -145,11 +162,15 @@ async function confirmLosingProgress(title, acceptLabel) {
   });
 }
 
-// Stops any extraction, forgets the document and restores the original upload card.
+// Stops any extraction or generation, forgets the document and its flashcards,
+// and restores the original upload card.
 function resetUpload() {
   currentReading?.abort();
   currentReading = null;
   clearSession();
+  resetFlashcardPreview();
+  replaceButton.textContent = "Replace PDF";
+  removeButton.textContent = "Remove PDF";
 
   uploadStatus.textContent = "";
   uploadError.textContent = "";
@@ -206,23 +227,33 @@ function showError(message) {
 }
 
 function showDocument(studyDocument) {
-  const { fileName, pageCount, pages } = studyDocument;
+  const { fileName, pageCount, pages, isSample } = studyDocument;
   const unreadablePageCount = pages.filter((page) => countReadableCharacters(page.text) === 0).length;
 
   detailFileName.textContent = fileName;
   detailPageCount.textContent = pageCount;
-  detailStatus.textContent =
-    unreadablePageCount === 0
-      ? "Text extracted from every page"
-      : `Text extracted from ${pageCount - unreadablePageCount} of ${pageCount} pages. The rest are blank or images.`;
+  if (isSample) {
+    detailStatus.textContent = "Ready-made cards about engineering basics";
+  } else {
+    detailStatus.textContent =
+      unreadablePageCount === 0
+        ? "Text extracted from every page"
+        : `Text extracted from ${pageCount - unreadablePageCount} of ${pageCount} pages. The rest are blank or images.`;
+  }
 
-  uploadStatus.textContent = "Your PDF is ready.";
+  uploadStatus.textContent = isSample ? "The sample deck is open." : "Your PDF is ready.";
+  replaceButton.textContent = isSample ? "Upload a PDF instead" : "Replace PDF";
+  removeButton.textContent = isSample ? "Close sample deck" : "Remove PDF";
   documentDetails.hidden = false;
 
   previewPages.replaceChildren(...pages.map(createPagePreview));
   textPreview.hidden = false;
 
   showUploadState("ready");
+  // The sample deck's cards are shown by openSampleDeck() instead.
+  if (!isSample) {
+    showFlashcardPreview(studyDocument);
+  }
 }
 
 // Builds one expandable block. <details> opens and closes without any JavaScript.

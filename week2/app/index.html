@@ -87,6 +87,7 @@
               <button class="button button-secondary" id="cancel-button" type="button" hidden>Cancel</button>
               <button class="button button-secondary" id="replace-button" type="button" hidden>Replace PDF</button>
               <button class="button button-danger" id="remove-button" type="button" hidden>Remove PDF</button>
+              <button class="button button-secondary" id="sample-button" type="button">Try the sample deck</button>
             </div>
 
             <p class="note">Your PDF is read on this device and is never uploaded to a server.</p>
@@ -95,10 +96,32 @@
       </div>
 
       <div class="container">
-        <!-- Temporary: Milestone 3 replaces this preview with flashcards. -->
+        <!-- Flashcards: flashcardPreview.js fills this in after a PDF is read. -->
+        <div id="flashcard-panel" hidden>
+          <h2 class="section-heading">Flashcards</h2>
+          <div class="card flashcard-controls">
+            <p id="generate-intro" hidden>FlashQuiz will look for definitions, key terms, acronyms, laws and facts in your PDF. Only cards that pass its quality checks are kept.</p>
+            <p class="upload-status" id="generate-status" role="status"></p>
+            <progress id="generate-progress" aria-label="Flashcard generation progress" hidden></progress>
+            <p class="notice" id="generate-message" hidden></p>
+            <div class="button-row">
+              <button class="button" id="generate-button" type="button" hidden>Generate flashcards</button>
+            </div>
+            <p class="note">Each card shows a quality score from 0 to 100. It comes from automatic checks, not from verifying the answer, so compare cards with your notes.</p>
+          </div>
+
+          <details class="card rejection-summary" id="rejection-summary" hidden>
+            <summary id="rejection-heading"></summary>
+            <ul id="rejection-list"></ul>
+          </details>
+
+          <ol class="flashcard-list" id="flashcard-list"></ol>
+        </div>
+
+        <!-- The original extracted text, for checking cards against the PDF. -->
         <div id="text-preview" hidden>
           <h2 class="section-heading">Extracted text</h2>
-          <p>Compare this with your PDF. Flashcards will be made from it in Milestone 3.</p>
+          <p>This is the text as it came out of the PDF. Use it to check where a flashcard came from.</p>
           <div class="card" id="preview-pages"></div>
         </div>
 
@@ -130,7 +153,7 @@
       <h1 id="study-heading" tabindex="-1">Study flashcards</h1>
       <div class="card placeholder">
         <h2>No flashcards yet</h2>
-        <p>This is where you will flip through your flashcards. Study mode arrives in Milestone 4.</p>
+        <p>This is where you will flip through your flashcards. Study mode arrives in Milestone 4. For now, generated cards are listed on the home page.</p>
         <a class="button" href="#home">Back to home</a>
       </div>
     </section>
