@@ -12,7 +12,7 @@ const pdfWorkerUrl = new URL("../lib/pdfjs/pdf.worker.min.mjs", import.meta.url)
 export class PdfReadError extends Error {}
 
 // Reads a PDF and returns:
-//   { title, fileName, pageCount, pages: [{ pageNumber, text }] }
+//   { title, fileName, pageCount, pages: [{ pageNumber, text, lines }] }
 // onProgress(pagesRead, pageCount) is called after each page.
 // signal comes from an AbortController and lets the caller stop the work early.
 export async function readPdf(file, { onProgress, signal }) {
@@ -144,7 +144,11 @@ async function extractPages(pdfDocument, onProgress) {
     const page = await pdfDocument.getPage(pageNumber);
     const textContent = await page.getTextContent();
 
-    pages.push({ pageNumber, text: joinTextItems(textContent.items) });
+    pages.push({
+      pageNumber,
+      text: joinTextItems(textContent.items),
+      lines: groupIntoLines(textContent.items),
+    });
     page.cleanup();
     onProgress(pageNumber, pdfDocument.numPages);
   }
@@ -159,6 +163,51 @@ function joinTextItems(items) {
     .map((item) => item.str + (item.hasEOL ? "\n" : ""))
     .join("")
     .trim();
+}
+
+// The same pieces grouped into lines, keeping each line's layout:
+//   { text, y, fontSize }
+// "y" is the line's height above the bottom of the page, and fontSize is its
+// largest letter height. textCleaner.js uses them to find paragraphs and headings.
+// The "text" above is left untouched, so the original extraction is never lost.
+function groupIntoLines(items) {
+  const lines = [];
+  let line = null;
+
+  const finishLine = () => {
+    if (line && line.text.trim()) {
+      lines.push({ text: line.text.trim(), y: roundToTenth(line.y), fontSize: roundToTenth(line.fontSize) });
+    }
+    line = null;
+  };
+
+  for (const item of items) {
+    // transform is PDF.js's position matrix; its sixth number is the vertical position.
+    const y = item.transform?.[5] ?? 0;
+    const size = Math.abs(item.height || item.transform?.[3] || 0);
+
+    if (item.str.trim()) {
+      // A big vertical jump means a new line, even if PDF.js did not mark one.
+      // Small jumps, such as superscripts, stay on the same line.
+      if (line && Math.abs(line.y - y) > Math.max(line.fontSize, size) * 0.6) {
+        finishLine();
+      }
+      line ??= { text: "", y, fontSize: 0 };
+      line.fontSize = Math.max(line.fontSize, size);
+    }
+    if (line) {
+      line.text += item.str;
+    }
+    if (item.hasEOL) {
+      finishLine();
+    }
+  }
+  finishLine();
+  return lines;
+}
+
+function roundToTenth(value) {
+  return Math.round(value * 10) / 10;
 }
 
 // Turns an error from PDF.js into one the user can understand.

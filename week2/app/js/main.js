@@ -1,6 +1,7 @@
 // main.js: the starting point. It connects the other modules together.
 
 import { getScreenNameFromAddress, showScreen } from "./navigation.js";
+import { initialiseFlashcardPreview } from "./screens/flashcardPreview.js";
 import { initialiseHomeScreen } from "./screens/homeScreen.js";
 
 function initialiseApp() {
@@ -11,6 +12,7 @@ function initialiseApp() {
   });
 
   initialiseHomeScreen();
+  initialiseFlashcardPreview();
 
   // Show the right screen on first load, including after a refresh.
   showScreen(getScreenNameFromAddress(), false);

@@ -5,7 +5,7 @@
 function createEmptySession() {
   return {
     studyDocument: null,
-    flashcards: [], // Filled in Milestone 3.
+    flashcards: [], // Set by setFlashcards() after generation, or from the sample deck.
     quiz: null, // Filled in Milestone 5.
     hasProgress: false,
   };
@@ -24,6 +24,12 @@ export function startSession(studyDocument) {
 
 export function clearSession() {
   session = createEmptySession();
+}
+
+// Replaces the flashcards, for example after generating them again.
+// A copy of the list is stored, so later changes to the caller's array cannot affect it.
+export function setFlashcards(flashcards) {
+  session.flashcards = [...flashcards];
 }
 
 // Study and quiz modes will call this once the user has done something worth keeping.

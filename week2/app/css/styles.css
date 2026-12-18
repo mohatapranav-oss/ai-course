@@ -337,7 +337,75 @@ progress {
   overflow-wrap: anywhere;
 }
 
-/* Extracted text preview (temporary, until Milestone 3) */
+/* Flashcard generation and preview */
+.flashcard-controls .button-row {
+  margin-bottom: 0.5rem;
+}
+
+/* An information message: calmer than an error, but easy to spot. */
+.notice {
+  padding: 0.8rem 1rem;
+  border-left: 4px solid var(--indigo);
+  border-radius: var(--radius-small);
+  background: var(--page);
+}
+
+.rejection-summary {
+  margin-top: 1.25rem;
+  padding-block: 0.5rem;
+}
+
+.rejection-summary ul {
+  margin: 0 0 0.5rem;
+}
+
+/* auto-fill makes as many columns as fit, each at least 20rem wide (one on phones). */
+.flashcard-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 1.25rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flashcard-preview {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.flashcard-details {
+  color: var(--text-soft);
+  font-size: 0.9rem;
+}
+
+.category-tag {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--lavender);
+  color: var(--navy);
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.flashcard-question {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+/* Pushes the source text to the bottom, so cards in a row line up. */
+.flashcard-preview details {
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+}
+
+.source-text {
+  font-style: italic;
+}
+
+/* Extracted text preview */
 details + details {
   border-top: 1px solid var(--border);
 }
