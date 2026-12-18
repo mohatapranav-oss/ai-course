@@ -14,32 +14,36 @@ export class PdfReadError extends Error {}
 // Reads a PDF and returns:
 //   { title, fileName, pageCount, pages: [{ pageNumber, text }] }
 // onProgress(pagesRead, pageCount) is called after each page.
-export async function readPdf(file, onProgress = () => {}) {
+// signal comes from an AbortController and lets the caller stop the work early.
+export async function readPdf(file, { onProgress, signal }) {
   checkFileDetails(file);
   const fileBytes = await readFileBytes(file);
   checkPdfSignature(fileBytes);
 
   const pdfLibrary = await loadPdfLibrary();
+  signal.throwIfAborted(); // Do not start PDF.js if the user has already cancelled.
+
   // "data" hands PDF.js bytes already in memory, so nothing is uploaded.
   const loadingTask = pdfLibrary.getDocument({ data: fileBytes });
 
   try {
-    const pdfDocument = await loadingTask.promise;
-    checkPageCount(pdfDocument.numPages);
-
-    const pages = await extractPages(pdfDocument, onProgress);
-    checkReadableText(pages);
+    // Whichever finishes first wins: reading the document, or the user cancelling.
+    const { pageCount, pages } = await Promise.race([
+      extractDocument(loadingTask, onProgress),
+      rejectWhenAborted(signal),
+    ]);
 
     return {
       title: file.name.replace(/\.pdf$/i, ""),
       fileName: file.name,
-      pageCount: pdfDocument.numPages,
+      pageCount,
       pages,
     };
   } catch (error) {
-    throw describePdfError(error, pdfLibrary);
+    throw signal.aborted ? signal.reason : describePdfError(error, pdfLibrary);
   } finally {
-    // "finally" runs on success and failure, so memory is always released.
+    // "finally" runs on success, failure and cancelling, so PDF.js always stops
+    // its worker and releases memory.
     // A problem while cleaning up should not hide the real result.
     await loadingTask.destroy().catch(() => {});
   }
@@ -113,6 +117,23 @@ async function loadPdfLibrary() {
   } catch {
     throw new PdfReadError("The PDF reader could not be loaded. Check your connection, refresh the page and try again.");
   }
+}
+
+async function extractDocument(loadingTask, onProgress) {
+  const pdfDocument = await loadingTask.promise;
+  checkPageCount(pdfDocument.numPages);
+
+  const pages = await extractPages(pdfDocument, onProgress);
+  checkReadableText(pages);
+
+  return { pageCount: pdfDocument.numPages, pages };
+}
+
+// A promise that never succeeds. It only fails, at the moment the user cancels.
+function rejectWhenAborted(signal) {
+  return new Promise((resolve, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+  });
 }
 
 async function extractPages(pdfDocument, onProgress) {

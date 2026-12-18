@@ -6,7 +6,7 @@ FlashQuiz is a web app that will turn study PDFs into flashcards and quizzes, en
 
 ## Status
 
-Milestone 2 of 7: you can upload a PDF and see its text, page by page. Flashcards, study mode and quizzes are not built yet.
+Milestone 2.1: you can upload, replace and remove a PDF, and see its text page by page. Flashcards, study mode and quizzes are not built yet.
 
 ## Run it locally
 
@@ -30,9 +30,15 @@ Opening `index.html` by double-clicking will not work, because browsers block Ja
 | `js/navigation.js` | Shows one screen at a time |
 | `js/config.js` | Upload limits |
 | `js/pdfReader.js` | Checks a PDF and extracts its text |
-| `js/screens/homeScreen.js` | Handles uploading and shows the outcome |
+| `js/studySession.js` | Holds the current document, and later its flashcards and quiz |
+| `js/confirmDialog.js` | Asks for confirmation before progress is lost |
+| `js/screens/homeScreen.js` | Handles uploading, replacing and removing a PDF |
 | `lib/pdfjs/` | PDF.js library and its licence |
-| `tests/sample-pdfs/` | Sample files for testing uploads |
+| `tests/` | Automated tests, and sample files for testing uploads |
+
+## Automated tests
+
+`npm test` runs the tests in `tests/`. It needs Node.js but installs nothing.
 
 ## Privacy
 
@@ -40,7 +46,7 @@ PDFs are read inside the browser and are not sent to a server. A Content Securit
 
 ## Limitations
 
-- Scanned pages, equations and diagrams cannot be read.
+- Only text-based PDFs are supported. Scanned pages, equations and diagrams cannot be read.
 - Text in columns or tables may come out in the wrong order.
 - Password-protected PDFs are not supported.
 - The limits are 50 MB and 300 pages.

@@ -1,44 +1,64 @@
-// homeScreen.js: handles uploading on the home screen and shows the outcome.
+// homeScreen.js: uploading, replacing and removing a PDF on the home screen.
 
+import { askToConfirm } from "../confirmDialog.js";
 import { countReadableCharacters, PdfReadError, readPdf } from "../pdfReader.js";
+import { clearSession, getSession, startSession } from "../studySession.js";
 
 // The elements this screen uses, found once by their id in index.html.
 const uploadArea = document.querySelector("#upload-area");
+const uploadHint = document.querySelector("#upload-hint");
 const fileInput = document.querySelector("#file-input");
 const chooseButton = document.querySelector("#choose-button");
+const cancelButton = document.querySelector("#cancel-button");
+const replaceButton = document.querySelector("#replace-button");
+const removeButton = document.querySelector("#remove-button");
 const uploadStatus = document.querySelector("#upload-status");
 const uploadProgress = document.querySelector("#upload-progress");
 const uploadError = document.querySelector("#upload-error");
 const documentDetails = document.querySelector("#document-details");
+const detailFileName = document.querySelector("#detail-file-name");
+const detailPageCount = document.querySelector("#detail-page-count");
+const detailStatus = document.querySelector("#detail-status");
 const textPreview = document.querySelector("#text-preview");
 const previewPages = document.querySelector("#preview-pages");
 
-let isReading = false;
+const uploadButtons = [chooseButton, cancelButton, replaceButton, removeButton];
 
-// onDocumentChange(studyDocument) tells main.js about the new document.
-// It receives null when the previous document has been cleared.
-export function initialiseHomeScreen(onDocumentChange) {
+// Which buttons are visible in each state of the upload card.
+const buttonsByState = {
+  empty: [chooseButton],
+  reading: [cancelButton, replaceButton],
+  ready: [replaceButton, removeButton],
+};
+
+// The "stop" control for the extraction in progress, or null when there is none.
+let currentReading = null;
+
+export function initialiseHomeScreen() {
   // The real file input is hidden because browsers limit how it can be styled.
   chooseButton.addEventListener("click", () => fileInput.click());
+  replaceButton.addEventListener("click", () => fileInput.click());
+  cancelButton.addEventListener("click", resetUpload);
+  removeButton.addEventListener("click", removeDocument);
 
   fileInput.addEventListener("change", () => {
     const files = Array.from(fileInput.files);
     // Without this reset, choosing the same file twice would not fire "change".
     fileInput.value = "";
-    handleFiles(files, onDocumentChange);
+    handleFiles(files);
   });
 
-  initialiseDragAndDrop(onDocumentChange);
+  initialiseDragAndDrop();
 }
 
-function initialiseDragAndDrop(onDocumentChange) {
+function initialiseDragAndDrop() {
   // Browsers normally open a dropped file in place of the website.
   // Cancelling that everywhere protects users who miss the upload area.
   window.addEventListener("dragover", (event) => event.preventDefault());
   window.addEventListener("drop", (event) => event.preventDefault());
 
   uploadArea.addEventListener("dragover", () => {
-    uploadArea.classList.toggle("is-dragging", !isReading);
+    uploadArea.classList.add("is-dragging");
   });
 
   uploadArea.addEventListener("dragleave", (event) => {
@@ -50,64 +70,129 @@ function initialiseDragAndDrop(onDocumentChange) {
 
   uploadArea.addEventListener("drop", (event) => {
     uploadArea.classList.remove("is-dragging");
-    handleFiles(Array.from(event.dataTransfer.files), onDocumentChange);
+    handleFiles(Array.from(event.dataTransfer.files));
   });
 }
 
-async function handleFiles(files, onDocumentChange) {
-  // No files means the user cancelled, or dropped something that is not a file.
-  if (isReading || files.length === 0) {
+// ---------- Actions ----------
+
+// Handles a first upload and a replacement, from the file picker or a drop.
+async function handleFiles(files) {
+  // No files means the user closed the picker, or dropped something that is not a file.
+  if (files.length === 0 || !(await confirmLosingProgress("Replace this PDF?", "Replace PDF"))) {
     return;
   }
 
-  // Clear the old document first, so its text never appears beside a new error.
-  onDocumentChange(null);
-  clearDocument();
+  // Clear the old document first, so it never appears beside the new one or an error.
+  resetUpload();
 
   if (files.length > 1) {
     showError("Please upload one PDF at a time.");
     return;
   }
 
+  // Each extraction has its own controller, so stopping one cannot affect another.
+  const reading = new AbortController();
+  currentReading = reading;
   showReading(files[0].name);
 
   try {
-    const studyDocument = await readPdf(files[0], showPageProgress);
+    const studyDocument = await readPdf(files[0], {
+      signal: reading.signal,
+      onProgress: (pagesRead, pageCount) => {
+        if (!reading.signal.aborted) {
+          showPageProgress(pagesRead, pageCount);
+        }
+      },
+    });
+
+    // Time passed during "await". If the user cancelled, removed or replaced this
+    // PDF meanwhile, its result is out of date and must be ignored.
+    if (reading.signal.aborted) {
+      return;
+    }
+    currentReading = null;
+    startSession(studyDocument);
     showDocument(studyDocument);
-    onDocumentChange(studyDocument);
   } catch (error) {
+    if (reading.signal.aborted) {
+      return;
+    }
     // Unexpected problems are logged for developers and kept simple for users.
     if (!(error instanceof PdfReadError) || error.cause) {
       console.error(error);
     }
+    resetUpload();
     showError(error instanceof PdfReadError ? error.message : "Something went wrong. Please try again.");
-  } finally {
-    setReading(false);
   }
+}
+
+async function removeDocument() {
+  if (await confirmLosingProgress("Remove this PDF?", "Remove PDF")) {
+    resetUpload();
+  }
+}
+
+// Returns true when it is safe to continue. Only asks if there is something to lose.
+async function confirmLosingProgress(title, acceptLabel) {
+  if (!getSession().hasProgress) {
+    return true;
+  }
+  return askToConfirm({
+    title,
+    message: "Your flashcard and quiz progress for this PDF will be lost. Your high scores will be kept.",
+    acceptLabel,
+  });
+}
+
+// Stops any extraction, forgets the document and restores the original upload card.
+function resetUpload() {
+  currentReading?.abort();
+  currentReading = null;
+  clearSession();
+
+  uploadStatus.textContent = "";
+  uploadError.textContent = "";
+  uploadError.hidden = true;
+  uploadProgress.removeAttribute("value");
+  uploadProgress.removeAttribute("max");
+
+  // Empty the elements as well as hiding them, so no old text stays in the page.
+  detailFileName.textContent = "";
+  detailPageCount.textContent = "";
+  detailStatus.textContent = "";
+  documentDetails.hidden = true;
+  previewPages.replaceChildren();
+  textPreview.hidden = true;
+
+  showUploadState("empty");
 }
 
 // ---------- Updating the page ----------
 // textContent is used throughout, never innerHTML. It treats text from a PDF
 // as plain characters, so a malicious file cannot add code to the page.
 
-function setReading(reading) {
-  isReading = reading;
-  chooseButton.disabled = reading;
-  uploadProgress.hidden = !reading;
-  uploadArea.setAttribute("aria-busy", String(reading));
+function showUploadState(stateName) {
+  const visibleButtons = buttonsByState[stateName];
+  const focusedElement = document.activeElement;
+
+  for (const button of uploadButtons) {
+    button.hidden = !visibleButtons.includes(button);
+  }
+  // Hiding a focused button would leave keyboard users lost at the top of the page.
+  if (uploadButtons.includes(focusedElement) && focusedElement.hidden) {
+    visibleButtons[0].focus();
+  }
+
+  uploadHint.textContent =
+    stateName === "empty" ? "Drag and drop your PDF here" : "Drop another PDF here to replace this one";
+  uploadProgress.hidden = stateName !== "reading";
+  uploadArea.setAttribute("aria-busy", String(stateName === "reading"));
 }
 
 function showReading(fileName) {
-  setReading(true);
-  uploadProgress.removeAttribute("value"); // No value shows a "working" animation.
   uploadStatus.textContent = `Reading ${fileName}…`;
-}
-
-function clearDocument() {
-  uploadError.hidden = true;
-  documentDetails.hidden = true;
-  textPreview.hidden = true;
-  previewPages.replaceChildren();
+  showUploadState("reading");
 }
 
 function showPageProgress(pagesRead, pageCount) {
@@ -116,7 +201,6 @@ function showPageProgress(pagesRead, pageCount) {
 }
 
 function showError(message) {
-  uploadStatus.textContent = "";
   uploadError.textContent = message;
   uploadError.hidden = false;
 }
@@ -125,9 +209,9 @@ function showDocument(studyDocument) {
   const { fileName, pageCount, pages } = studyDocument;
   const unreadablePageCount = pages.filter((page) => countReadableCharacters(page.text) === 0).length;
 
-  document.querySelector("#detail-file-name").textContent = fileName;
-  document.querySelector("#detail-page-count").textContent = pageCount;
-  document.querySelector("#detail-status").textContent =
+  detailFileName.textContent = fileName;
+  detailPageCount.textContent = pageCount;
+  detailStatus.textContent =
     unreadablePageCount === 0
       ? "Text extracted from every page"
       : `Text extracted from ${pageCount - unreadablePageCount} of ${pageCount} pages. The rest are blank or images.`;
@@ -137,6 +221,8 @@ function showDocument(studyDocument) {
 
   previewPages.replaceChildren(...pages.map(createPagePreview));
   textPreview.hidden = false;
+
+  showUploadState("ready");
 }
 
 // Builds one expandable block. <details> opens and closes without any JavaScript.

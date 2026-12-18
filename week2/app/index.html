@@ -63,7 +63,7 @@
               <svg class="upload-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"></path>
               </svg>
-              <p>Drag and drop your PDF here</p>
+              <p id="upload-hint">Drag and drop your PDF here</p>
               <button class="button" id="choose-button" type="button">Choose a PDF</button>
               <input id="file-input" type="file" accept=".pdf,application/pdf" aria-label="PDF file" hidden>
             </div>
@@ -81,6 +81,13 @@
               <dt>Status</dt>
               <dd id="detail-status"></dd>
             </dl>
+
+            <!-- homeScreen.js shows the buttons that suit the current state. -->
+            <div class="button-row">
+              <button class="button button-secondary" id="cancel-button" type="button" hidden>Cancel</button>
+              <button class="button button-secondary" id="replace-button" type="button" hidden>Replace PDF</button>
+              <button class="button button-danger" id="remove-button" type="button" hidden>Remove PDF</button>
+            </div>
 
             <p class="note">Your PDF is read on this device and is never uploaded to a server.</p>
           </div>
@@ -163,6 +170,17 @@
   <footer class="container footer">
     <p>FlashQuiz is a student project.</p>
   </footer>
+
+  <!-- <dialog> is the browser's built-in pop-up. It handles Escape and keyboard focus.
+       The safe choice comes first, so it receives focus when the dialogue opens. -->
+  <dialog class="card" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-message"></p>
+    <div class="button-row">
+      <button class="button button-secondary" id="confirm-cancel" type="button">Keep PDF</button>
+      <button class="button button-danger" id="confirm-accept" type="button"></button>
+    </div>
+  </dialog>
 
 </body>
 </html>
