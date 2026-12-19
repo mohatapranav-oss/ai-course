@@ -2,6 +2,8 @@
 
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
+import { createQuestionBank } from "../js/questionBank.js";
+import { createQuiz, getCurrentAnswer, getCurrentQuestion, goToNextQuestion, submitAnswer, abandonQuiz } from "../js/quizEngine.js";
 import { useStorageForTesting } from "../js/savedSession.js";
 import { createSampleFlashcards, sampleDocument } from "../js/sampleDeck.js";
 import { goToNext, markCard, shuffleCards, startRevision } from "../js/studyProgress.js";
@@ -13,6 +15,7 @@ import {
   restoreSavedSession,
   setFlashcards,
   startSession,
+  updateQuiz,
   updateStudy,
 } from "../js/studySession.js";
 
@@ -253,4 +256,115 @@ test("storage that throws on every use does not break the app", () => {
   assert.equal(isSessionSaved(), false);
   assert.equal(restoreSavedSession(), false);
   clearSession();
+});
+
+// ---------- Quizzes ----------
+
+
+function startSampleQuiz(count = 5) {
+  startSession(sampleDocument);
+  setFlashcards(createSampleFlashcards());
+  const bank = createQuestionBank(getSession().flashcards).questions;
+  updateQuiz(createQuiz(bank, count));
+  return getSession().quiz;
+}
+
+test("a quiz in progress counts as progress", () => {
+  startSampleQuiz();
+  assert.equal(getSession().hasProgress, true);
+});
+
+test("a refresh during a quiz keeps the question order and every submitted answer", () => {
+  let quiz = startSampleQuiz(5);
+  quiz = goToNextQuestion(submitAnswer(quiz, 2));
+  quiz = submitAnswer(quiz, 1); // answered, but "Next" not yet pressed
+  updateQuiz(quiz);
+
+  assert.equal(refreshPage(), true);
+  const restored = getSession().quiz;
+  assert.deepEqual(restored, quiz);
+  assert.equal(getSession().hasProgress, true);
+  // The answered question stays answered: a second answer is ignored.
+  assert.ok(getCurrentAnswer(restored));
+  assert.equal(submitAnswer(restored, 3), restored);
+});
+
+test("study progress is kept alongside a quiz", () => {
+  startSampleQuiz();
+  updateStudy(markCard(getSession().study, "sample-3", "revision"));
+  refreshPage();
+  assert.equal(getSession().study.marks["sample-3"], "revision");
+  assert.ok(getSession().quiz);
+});
+
+test("a finished quiz survives a refresh, so the results can still be shown", () => {
+  let quiz = startSampleQuiz(2);
+  while (quiz.status === "active") {
+    quiz = goToNextQuestion(submitAnswer(quiz, getCurrentQuestion(quiz).correctIndex));
+  }
+  updateQuiz(quiz);
+  refreshPage();
+  assert.equal(getSession().quiz.status, "complete");
+});
+
+test("an abandoned quiz is forgotten, in memory and in storage", () => {
+  const quiz = startSampleQuiz();
+  updateQuiz(abandonQuiz(quiz));
+  assert.equal(getSession().quiz, null);
+  assert.equal(storage.entries.has("flashquiz.v1.quiz"), false);
+});
+
+test("removing, replacing or regenerating clears the quiz", () => {
+  startSampleQuiz();
+  clearSession();
+  assert.equal(storage.entries.size, 0);
+
+  startSampleQuiz();
+  startSession(firstDocument); // replace
+  assert.equal(getSession().quiz, null);
+  assert.equal(storage.entries.has("flashquiz.v1.quiz"), false);
+
+  startSampleQuiz();
+  setFlashcards(createSampleFlashcards()); // regenerate
+  assert.equal(getSession().quiz, null);
+  assert.equal(storage.entries.has("flashquiz.v1.quiz"), false);
+  refreshPage();
+  assert.equal(getSession().quiz, null);
+});
+
+test("a damaged or outdated saved quiz is dropped, but the deck is still restored", () => {
+  const variants = [
+    (text) => text.replace("{", "{{"),
+    (text) => text.replace('"version":1', '"version":0'),
+    (text) => text.replace('"position":0', '"position":3'),
+    (text) => text.replace('"status":"active"', '"status":"won"'),
+    (text) => text.replace(/"cardId":"sample-\d+"/, '"cardId":"card-999"'),
+  ];
+  for (const change of variants) {
+    startSampleQuiz();
+    storage.entries.set("flashquiz.v1.quiz", change(storage.entries.get("flashquiz.v1.quiz")));
+    assert.equal(refreshPage(), true, change.toString());
+    assert.equal(getSession().quiz, null, change.toString());
+    assert.equal(getSession().flashcards.length, 24);
+    assert.equal(storage.entries.has("flashquiz.v1.quiz"), false, "the damaged quiz is deleted");
+  }
+});
+
+test("a saved quiz from another deck is not restored", () => {
+  startSampleQuiz();
+  const savedQuiz = storage.entries.get("flashquiz.v1.quiz");
+  startSession(firstDocument);
+  setFlashcards(cards);
+  storage.entries.set("flashquiz.v1.quiz", savedQuiz);
+  refreshPage();
+  assert.equal(getSession().quiz, null);
+});
+
+test("with storage unavailable, a quiz still works in memory", () => {
+  useStorageForTesting(null);
+  let quiz = startSampleQuiz(2);
+  quiz = submitAnswer(quiz, 0);
+  updateQuiz(quiz);
+  assert.equal(isSessionSaved(), false);
+  assert.equal(getSession().quiz.answers.length, 1);
 });

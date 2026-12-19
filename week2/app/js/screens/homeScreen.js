@@ -176,7 +176,7 @@ async function confirmLosingProgress(title, acceptLabel) {
   }
   return askToConfirm({
     title,
-    message: "Your flashcards and study progress for this deck will be lost. Your high scores will be kept.",
+    message: "Your flashcards, study progress and quiz progress for this deck will be lost. Your high scores will be kept.",
     acceptLabel,
   });
 }

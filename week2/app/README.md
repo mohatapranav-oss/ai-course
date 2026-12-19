@@ -6,7 +6,7 @@ FlashQuiz is a web app that will turn study PDFs into flashcards and quizzes, en
 
 ## Status
 
-Milestone 4: you can upload a PDF, generate flashcards from it automatically, and study them one at a time: flip each card, mark it Understood or Needs revision, shuffle, and review only the cards that need revision. A 24-card sample deck can be opened without a PDF. Quizzes are not built yet.
+Milestone 5: you can upload a PDF, generate flashcards from it automatically, study them one at a time, and take a multiple-choice quiz made from them. A 24-card sample deck can be opened without a PDF. Grades, detailed performance reports and unlimited mode are not built yet.
 
 ## Studying
 
@@ -24,6 +24,27 @@ Milestone 4: you can upload a PDF, generate flashcards from it automatically, an
 A summary appears once every card has a mark.
 
 **After refreshing the page**, the deck, the current card, the marks, the shuffled order and the revision round are restored. They are kept in `sessionStorage`, which belongs to the current browser tab and is emptied when the tab closes. Only the cards and the PDF's name and page count are kept. The PDF file and its extracted text are not, so a restored PDF deck cannot be generated again until the PDF is uploaded again. Removing, replacing or regenerating clears the stored deck. If the browser blocks storage, or it is full, studying still works, but a refresh starts again. `localStorage` is not used; it is reserved for quiz high scores.
+
+## Quizzes
+
+1. **Quiz setup** shows how many quiz questions the deck has, and which flashcards were left out and why.
+2. Choose 10, 20, 30 or 50 questions, or a custom number (a whole number from 1 upwards). If the deck has fewer questions than you ask for, FlashQuiz says so and offers all of them instead. Unlimited mode is shown but not available yet.
+3. Each question has four options. Choose one (click it, or press 1 to 4), then select **Submit answer**. The options then lock, and the result is shown in words and symbols as well as colour, with the source sentence and its PDF page.
+4. After the last question, **Results** shows the number of questions, correct and incorrect answers, and the percentage. You can retry the same questions in a new order, set up a new quiz, go back to studying, or go home.
+
+Quitting a quiz asks first. A quiz in progress, including every submitted answer, is kept in `sessionStorage`, so a refresh continues where you were and an answered question stays answered. Removing, replacing or regenerating the deck clears the quiz.
+
+### How questions are made
+
+`questionBank.js` turns each flashcard into a question. The card's answer is correct; three wrong answers ("distractors") come from:
+
+- **Other flashcards** with the same kind of answer: definitions for definitions, names for names, and so on. The most similar ones are chosen first (same category, same first word, similar length, related words, nearby page).
+- **Rules**, where wrong answers can be made safely:
+  - **Numbers with a unit:** the value multiplied or divided ("230 V" becomes "23 V" or "460 V"). The factors vary, so the correct value is not always in the middle.
+  - **SI units:** other SI units, from the same area of science first.
+  - **Acronyms:** one word swapped for another with the same first letter ("Random Access Memory" becomes "Random Access Module").
+
+A wrong answer is never used if it repeats or closely matches another option, belongs to a card about the same term or asking the same question, or appears in the question's own source sentence (where it might also be true). A card is left out of quizzes if three such answers cannot be found, if its question contains its answer, or if another card already asks the same question. In the sample deck, 21 of the 24 cards become questions.
 
 ## Run it locally
 
@@ -60,7 +81,7 @@ The generator is chosen on one line of `flashcardPipeline.js`, so a different ge
 | `css/styles.css` | Colours, layout and responsive design |
 | `js/main.js` | Starts the app and connects the modules |
 | `js/navigation.js` | Shows one screen at a time |
-| `js/config.js` | Upload limits and flashcard settings |
+| `js/config.js` | Upload limits, flashcard settings and quiz settings |
 | `js/pdfReader.js` | Checks a PDF and extracts its text and line layout |
 | `js/textCleaner.js` | Cleans extracted text and splits it into sentences |
 | `js/generators/ruleBasedGenerator.js` | Makes candidate flashcards from sentence patterns |
@@ -68,13 +89,19 @@ The generator is chosen on one line of `flashcardPipeline.js`, so a different ge
 | `js/flashcardPipeline.js` | Connects cleaner, generator and validator |
 | `js/textUtils.js` | Small text helpers shared by those modules |
 | `js/sampleDeck.js` | 24 ready-made sample cards (original text) |
-| `js/studySession.js` | Holds the current document, flashcards and study progress |
+| `js/studySession.js` | Holds the current document, flashcards, study progress and quiz |
 | `js/studyProgress.js` | Study rules: moving, flipping, marking, shuffling, revising, restarting |
-| `js/savedSession.js` | Saves and restores the session in `sessionStorage` |
+| `js/savedSession.js` | Saves and restores the deck, study progress and quiz in `sessionStorage` |
 | `js/confirmDialog.js` | Asks for confirmation before progress is lost |
 | `js/screens/homeScreen.js` | Uploading, replacing and removing a PDF; opening the sample deck |
 | `js/screens/flashcardPreview.js` | The Generate button, progress bar and card list |
 | `js/screens/studyScreen.js` | The study screen: drawing it and responding to clicks and keys |
+| `js/questionBank.js` | Turns flashcards into multiple-choice questions with reliable wrong answers |
+| `js/quizEngine.js` | Quiz rules: choosing and shuffling questions, answers, score, retry, quitting |
+| `js/quizLength.js` | Checks the number of questions requested |
+| `js/screens/quizSetupScreen.js` | Choosing the quiz length and starting a quiz |
+| `js/screens/quizScreen.js` | One question at a time, with feedback |
+| `js/screens/resultsScreen.js` | The score at the end of a quiz |
 | `lib/pdfjs/` | PDF.js library and its licence |
 | `tests/` | Automated tests, and sample files |
 
@@ -94,13 +121,14 @@ PDFs are read and turned into flashcards inside the browser and are not sent to 
 - Superscripts are often lost when text is extracted (10⁸ becomes 108). Cards showing likely damage are rejected, but not every case can be detected.
 - Text in columns or tables may come out in the wrong order.
 - English only. Password-protected PDFs are not supported. The limits are 50 MB and 300 pages.
+- Quiz wrong answers are chosen by rules, not by understanding. They are checked to be different from the correct answer, but one may occasionally be easy to rule out. Cards whose answers are of a rare kind (for example a single law or a single "used for" fact) give no quiz question.
 
 ## Test files
 
 | File in `tests/sample-pdfs` | Expected result |
 |---|---|
-| `normal-notes.pdf` | Text from all 3 pages; 8 flashcards |
-| `lecture-notes.pdf` | 4 pages with headers, footers, a sentence across pages, equations, damaged superscripts, duplicates and references; 22 flashcards, 5 left out |
+| `normal-notes.pdf` | Text from all 3 pages; 8 flashcards, 6 quiz questions |
+| `lecture-notes.pdf` | 4 pages with headers, footers, a sentence across pages, equations, damaged superscripts, duplicates and references; 22 flashcards, 5 left out; 17 quiz questions |
 | `bullet-slides.pdf` | Short bullets only; no flashcards, with an explanation |
 | `partly-scanned.pdf` | Text from 2 of 3 pages; 5 flashcards |
 | `scanned.pdf`, `blank-page.pdf` | Little or no readable text |

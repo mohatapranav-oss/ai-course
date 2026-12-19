@@ -20,14 +20,15 @@ test("every sample card passes the same checks as generated cards", () => {
   assert.equal(kept.length, 24);
 });
 
-test("exactly two cards are alone in their category, so unsuitable for quizzes", () => {
+test("the two cards alone in their category are among those unsuitable for quizzes", () => {
   const cards = createSampleFlashcards();
   const categoryCounts = new Map();
   for (const card of cards) {
     categoryCounts.set(card.category, (categoryCounts.get(card.category) ?? 0) + 1);
   }
   const loneCards = cards.filter((card) => categoryCounts.get(card.category) === 1).map((card) => card.id);
-  assert.deepEqual(loneCards, sampleCardsUnsuitableForQuiz);
+  assert.deepEqual(loneCards, ["sample-5", "sample-18"]);
+  assert.ok(loneCards.every((id) => sampleCardsUnsuitableForQuiz.includes(id)));
   // Every other category has at least four cards: one answer plus three wrong options.
   for (const [category, count] of categoryCounts) {
     assert.ok(count === 1 || count >= 4, category);
