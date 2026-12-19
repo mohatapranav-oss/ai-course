@@ -14,6 +14,10 @@
   --border: #d9dcee;
   --red: #b42318;
   --red-soft: #fef3f2;
+  --green: #15803d; /* Understood */
+  --green-soft: #ecfdf3;
+  --amber: #b45309; /* Needs revision */
+  --amber-soft: #fffbeb;
 
   --radius: 16px;
   --radius-small: 10px;
@@ -461,6 +465,264 @@ section.container {
   padding-block: 3rem;
 }
 
+/* ---------- Study screen ---------- */
+.study-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.study-header .note {
+  margin: 0;
+}
+
+.button-start-quiz {
+  padding: 0.85rem 1.8rem;
+  font-size: 1.05rem;
+  box-shadow: var(--shadow);
+}
+
+/* Hides text visually but keeps it for screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.mark-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.mark-count {
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--white);
+}
+
+.mark-count strong {
+  margin-left: 0.3rem;
+}
+
+.mark-understood {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.mark-revision {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.study-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+
+/* A toggle button that is switched on looks filled in. */
+.button-toggle[aria-pressed="true"] {
+  background: var(--indigo);
+  color: var(--white);
+}
+
+.study-position {
+  margin-bottom: 0.4rem;
+  color: var(--text-soft);
+  font-weight: 600;
+}
+
+/* The flashcard: a large button containing two faces.
+   perspective gives the turn its 3D depth. */
+.flashcard {
+  display: block;
+  width: 100%;
+  max-width: 48rem;
+  margin: 0.5rem auto 1.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  perspective: 1500px;
+}
+
+/* Both faces share one grid cell, so the card is as tall as the longer face
+   and long text is never cut off. */
+.flashcard-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.55s ease;
+}
+
+.flashcard.is-flipped .flashcard-inner {
+  transform: rotateY(180deg);
+}
+
+/* Used when moving to another card, so the turn back happens without animation. */
+.flashcard.is-instant .flashcard-inner {
+  transition: none;
+}
+
+.flashcard-face {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 18rem;
+  padding: 2.5rem 2rem;
+  border: 1px solid var(--border);
+  border-top: 6px solid var(--indigo);
+  border-radius: var(--radius);
+  background: var(--white);
+  box-shadow: var(--shadow-raised);
+  overflow-wrap: anywhere;
+  /* The face pointing away from the viewer is invisible. */
+  backface-visibility: hidden;
+}
+
+.flashcard-back {
+  border-top-color: var(--purple);
+  transform: rotateY(180deg);
+}
+
+/* The coloured top edge shows the card's mark. */
+.flashcard[data-mark="understood"] .flashcard-face {
+  border-top-color: var(--green);
+}
+
+.flashcard[data-mark="revision"] .flashcard-face {
+  border-top-color: var(--amber);
+}
+
+.flashcard:hover .flashcard-face {
+  box-shadow: 0 14px 34px rgb(20 24 61 / 0.18);
+}
+
+.face-label {
+  color: var(--text-soft);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.face-text {
+  font-size: clamp(1.25rem, 3vw, 1.6rem);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.face-hint {
+  color: var(--text-soft);
+  font-size: 0.9rem;
+}
+
+.study-marks,
+.study-tools {
+  justify-content: center;
+}
+
+.mark-button {
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--text);
+}
+
+.mark-button:hover:not(:disabled) {
+  background: var(--page);
+}
+
+.mark-button[aria-pressed="true"] {
+  border-color: var(--text-soft);
+  background: var(--page);
+  box-shadow: inset 0 0 0 1px var(--text-soft);
+}
+
+.mark-button-understood {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.mark-button-understood[aria-pressed="true"],
+.mark-button-understood[aria-pressed="true"]:hover {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--white);
+  box-shadow: none;
+}
+
+.mark-button-revision {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+.mark-button-revision[aria-pressed="true"],
+.mark-button-revision[aria-pressed="true"]:hover {
+  border-color: var(--amber);
+  background: var(--amber);
+  color: var(--white);
+  box-shadow: none;
+}
+
+.study-nav {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.study-nav .button {
+  min-width: 8rem;
+}
+
+.source-drawer {
+  max-width: 48rem;
+  margin: 0 auto 1.25rem;
+  padding-block: 0.25rem;
+}
+
+.study-tools + .note {
+  text-align: center;
+}
+
+.mark-tag {
+  align-self: flex-start;
+  margin-bottom: 0.5rem;
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.mark-tag.mark-unreviewed {
+  color: var(--text-soft);
+}
+
+.study-summary {
+  margin-top: 1.5rem;
+  border-top: 6px solid var(--green);
+}
+
 .placeholder {
   margin-top: 1.5rem;
   padding: 3rem 1.5rem;
@@ -502,6 +764,25 @@ section.container {
   .nav-link {
     padding: 0.6rem 0.45rem;
     font-size: 0.9rem;
+  }
+
+  .flashcard-face {
+    min-height: 15rem;
+    padding: 2rem 1.25rem;
+  }
+
+  /* Previous and Next share the width, so both are easy to tap. */
+  .study-nav .button {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* With reduced motion, the card changes side instantly instead of turning.
+   (Section 8 below also switches off every transition.) */
+@media (prefers-reduced-motion: reduce) {
+  .flashcard-inner {
+    transition: none;
   }
 }
 

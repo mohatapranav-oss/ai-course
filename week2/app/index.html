@@ -105,6 +105,7 @@
             <progress id="generate-progress" aria-label="Flashcard generation progress" hidden></progress>
             <p class="notice" id="generate-message" hidden></p>
             <div class="button-row">
+              <a class="button" id="study-link" href="#study" hidden>Study these cards</a>
               <button class="button" id="generate-button" type="button" hidden>Generate flashcards</button>
             </div>
             <p class="note">Each card shows a quality score from 0 to 100. It comes from automatic checks, not from verifying the answer, so compare cards with your notes.</p>
@@ -149,12 +150,106 @@
     </section>
 
     <!-- SCREEN 2: Flashcard study -->
+    <!-- studyScreen.js fills this screen in from the current session. -->
     <section class="container" data-screen="study" aria-labelledby="study-heading" hidden>
-      <h1 id="study-heading" tabindex="-1">Study flashcards</h1>
-      <div class="card placeholder">
+      <div class="study-header">
+        <div>
+          <h1 id="study-heading" tabindex="-1">Study flashcards</h1>
+          <p class="note" id="study-deck-name"></p>
+        </div>
+        <a class="button button-start-quiz" id="start-quiz-link" href="#setup">Start quiz</a>
+      </div>
+
+      <div class="card placeholder" id="study-empty" hidden>
         <h2>No flashcards yet</h2>
-        <p>This is where you will flip through your flashcards. Study mode arrives in Milestone 4. For now, generated cards are listed on the home page.</p>
+        <p id="study-empty-message">Upload a PDF and generate flashcards, or try the sample deck.</p>
         <a class="button" href="#home">Back to home</a>
+      </div>
+
+      <div id="study-area" hidden>
+        <p class="notice" id="study-storage-note" hidden>This browser is not letting FlashQuiz save your progress, so refreshing the page will start again. Everything else works normally.</p>
+
+        <!-- Counts for each kind of mark. -->
+        <ul class="mark-counts" aria-label="Study progress">
+          <li class="mark-count mark-understood">Understood <strong id="count-understood">0</strong></li>
+          <li class="mark-count mark-revision">Needs revision <strong id="count-revision">0</strong></li>
+          <li class="mark-count mark-unreviewed">Not yet reviewed <strong id="count-unreviewed">0</strong></li>
+        </ul>
+
+        <div class="study-toolbar">
+          <div class="button-row" role="group" aria-label="View">
+            <button class="button button-secondary button-toggle" id="view-card-button" type="button" aria-pressed="true">Flashcard</button>
+            <button class="button button-secondary button-toggle" id="view-preview-button" type="button" aria-pressed="false">Preview all cards</button>
+          </div>
+          <div class="button-row">
+            <button class="button button-secondary" id="revision-button" type="button">Review cards needing revision</button>
+            <button class="button button-secondary" id="full-deck-button" type="button" hidden>Back to full deck</button>
+          </div>
+        </div>
+
+        <!-- One card at a time -->
+        <div id="study-card-view">
+          <p class="study-position"><span id="study-mode-label"></span><span id="study-position-text"></span></p>
+          <progress id="study-progress-bar" aria-label="Position in the deck"></progress>
+
+          <!-- The card is a button, so mouse, touch and keyboard can all flip it.
+               Both sides sit in the same grid cell, so the card is as tall as its longer side. -->
+          <button class="flashcard" id="flashcard" type="button">
+            <span class="flashcard-inner">
+              <span class="flashcard-face flashcard-front" id="flashcard-front">
+                <span class="face-label">Question</span>
+                <span class="face-text" id="card-question"></span>
+                <span class="face-hint">Click, tap or press Space to see the answer</span>
+              </span>
+              <span class="flashcard-face flashcard-back" id="flashcard-back" aria-hidden="true">
+                <span class="face-label">Answer</span>
+                <span class="face-text" id="card-answer"></span>
+                <span class="face-hint" id="card-page"></span>
+              </span>
+            </span>
+          </button>
+          <p class="visually-hidden" id="flip-announcement" aria-live="polite"></p>
+
+          <div class="button-row study-marks" role="group" aria-label="Mark this card">
+            <button class="button mark-button mark-button-understood" id="mark-understood" type="button" aria-pressed="false">Understood</button>
+            <button class="button mark-button mark-button-revision" id="mark-revision" type="button" aria-pressed="false">Needs revision</button>
+            <button class="button mark-button" id="mark-unreviewed" type="button" aria-pressed="true">Not yet reviewed</button>
+          </div>
+
+          <div class="study-nav">
+            <button class="button button-secondary" id="previous-button" type="button">Previous</button>
+            <button class="button" id="next-button" type="button">Next</button>
+          </div>
+
+          <!-- Only offered once the answer is showing, because the source contains the answer. -->
+          <details class="card source-drawer" id="source-drawer" hidden>
+            <summary>Source text and quality score</summary>
+            <p class="source-text" id="card-source"></p>
+            <p class="note" id="card-score"></p>
+          </details>
+
+          <div class="button-row study-tools">
+            <button class="button button-secondary" id="shuffle-button" type="button">Shuffle</button>
+            <button class="button button-secondary" id="first-card-button" type="button">Return to first card</button>
+            <button class="button button-danger" id="restart-button" type="button">Restart study session</button>
+          </div>
+          <p class="note">Shortcuts: Space flips the card; the left and right arrow keys move between cards.</p>
+        </div>
+
+        <!-- All cards at once, with their marks -->
+        <div id="study-preview" hidden>
+          <ol class="flashcard-list" id="study-preview-list"></ol>
+        </div>
+
+        <!-- Shown once every card has a mark -->
+        <div class="card study-summary" id="study-summary" hidden>
+          <h2>Study summary</h2>
+          <p id="summary-text"></p>
+          <div class="button-row">
+            <button class="button button-secondary" id="summary-revision-button" type="button">Review cards needing revision</button>
+            <a class="button" href="#setup">Start quiz</a>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -200,7 +295,7 @@
     <h2 id="confirm-title"></h2>
     <p id="confirm-message"></p>
     <div class="button-row">
-      <button class="button button-secondary" id="confirm-cancel" type="button">Keep PDF</button>
+      <button class="button button-secondary" id="confirm-cancel" type="button"></button>
       <button class="button button-danger" id="confirm-accept" type="button"></button>
     </div>
   </dialog>

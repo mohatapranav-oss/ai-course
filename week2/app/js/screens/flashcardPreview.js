@@ -1,5 +1,6 @@
 // flashcardPreview.js: the "Generate flashcards" button, its progress bar and the
-// list of cards on the home screen. The full study screen arrives in Milestone 4.
+// list of cards on the home screen. The study screen (studyScreen.js) reuses
+// createCardPreview() for its "Preview all cards" view.
 
 import { askToConfirm } from "../confirmDialog.js";
 import { countRejectionReasons } from "../cardValidator.js";
@@ -17,6 +18,7 @@ const rejectionSummary = document.querySelector("#rejection-summary");
 const rejectionHeading = document.querySelector("#rejection-heading");
 const rejectionList = document.querySelector("#rejection-list");
 const flashcardList = document.querySelector("#flashcard-list");
+const studyLink = document.querySelector("#study-link");
 
 // The "stop" control for the generation in progress, or null when there is none.
 let currentGeneration = null;
@@ -34,11 +36,15 @@ export function showFlashcardPreview(studyDocument) {
   generateStatus.textContent = `Ready to make flashcards from ${studyDocument.fileName}.`;
 }
 
-// Called for the sample deck, whose cards are already made.
-export function showReadyMadeCards(cards) {
+// Called for cards that are already made: the sample deck, or a deck restored
+// after refreshing the page. "message" explains anything the user should know.
+export function showReadyMadeCards(cards, { status, message = "" }) {
   resetFlashcardPreview();
   panel.hidden = false;
-  generateStatus.textContent = `${describeCount(cards.length)} in the sample deck.`;
+  generateStatus.textContent = status;
+  if (message) {
+    showMessage(message);
+  }
   showCards(cards);
 }
 
@@ -63,6 +69,7 @@ export function resetFlashcardPreview() {
   rejectionSummary.hidden = true;
   rejectionSummary.open = false;
   flashcardList.replaceChildren();
+  studyLink.hidden = true;
 }
 
 // ---------- Generating ----------
@@ -76,8 +83,9 @@ async function generateFlashcards() {
   if (hasProgress) {
     const confirmed = await askToConfirm({
       title: "Generate flashcards again?",
-      message: "The new cards will replace the current ones, and your progress with them will be lost.",
+      message: "The new cards will replace the current ones, and your study progress with them will be lost.",
       acceptLabel: "Generate again",
+      cancelLabel: "Keep current cards",
     });
     if (!confirmed) {
       return;
@@ -109,6 +117,8 @@ async function generateFlashcards() {
     currentGeneration = null;
     setFlashcards(result.cards);
     showResult(result);
+    // Tells the study screen to redraw, in case it is open while the cards arrive.
+    document.dispatchEvent(new Event("flashcardschanged"));
   } catch (error) {
     if (generation.signal.aborted) {
       return;
@@ -131,6 +141,7 @@ function showGenerating() {
   generateMessage.hidden = true;
   rejectionSummary.hidden = true;
   flashcardList.replaceChildren();
+  studyLink.hidden = true;
 }
 
 function finishGenerating() {
@@ -186,10 +197,16 @@ function showRejections(rejected) {
 
 function showCards(cards) {
   flashcardList.replaceChildren(...cards.map(createCardPreview));
+  studyLink.hidden = cards.length === 0;
+}
+
+// "PDF page 3", or "PDF pages 3–4" for a sentence that continues onto the next page.
+export function describePages(card) {
+  return card.startPage === card.endPage ? `PDF page ${card.startPage}` : `PDF pages ${card.startPage}–${card.endPage}`;
 }
 
 // One card: category, page and score, then the question, answer and source sentence.
-function createCardPreview(card) {
+export function createCardPreview(card) {
   const item = document.createElement("li");
   item.className = "card flashcard-preview";
 
@@ -198,8 +215,7 @@ function createCardPreview(card) {
   const category = document.createElement("span");
   category.className = "category-tag";
   category.textContent = card.category;
-  const pages = card.startPage === card.endPage ? `PDF page ${card.startPage}` : `PDF pages ${card.startPage}–${card.endPage}`;
-  details.append(category, ` ${pages} · Quality score ${card.qualityScore}/100`);
+  details.append(category, ` ${describePages(card)} · Quality score ${card.qualityScore}/100`);
 
   const question = document.createElement("p");
   question.className = "flashcard-question";

@@ -7,10 +7,12 @@ const acceptButton = document.querySelector("#confirm-accept");
 const cancelButton = document.querySelector("#confirm-cancel");
 
 // Opens the dialogue and returns a promise: true if confirmed, otherwise false.
-export function askToConfirm({ title, message, acceptLabel }) {
+// The safe choice (cancelLabel) comes first, so it receives focus.
+export function askToConfirm({ title, message, acceptLabel, cancelLabel = "Keep PDF" }) {
   dialogTitle.textContent = title;
   dialogMessage.textContent = message;
   acceptButton.textContent = acceptLabel;
+  cancelButton.textContent = cancelLabel;
 
   return new Promise((resolve) => {
     // Forget the last answer. Pressing Escape then counts as "no".
