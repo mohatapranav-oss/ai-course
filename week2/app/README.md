@@ -6,7 +6,24 @@ FlashQuiz is a web app that will turn study PDFs into flashcards and quizzes, en
 
 ## Status
 
-Milestone 3: you can upload a PDF, generate flashcards from it automatically, and preview them with their source page and quality score. A 24-card sample deck can be opened without a PDF. Study mode and quizzes are not built yet.
+Milestone 4: you can upload a PDF, generate flashcards from it automatically, and study them one at a time: flip each card, mark it Understood or Needs revision, shuffle, and review only the cards that need revision. A 24-card sample deck can be opened without a PDF. Quizzes are not built yet.
+
+## Studying
+
+| Action | How |
+|---|---|
+| Flip a card | Click or tap it, or press Space |
+| Previous or next card | The buttons, or the left and right arrow keys |
+| Mark a card | Understood, Needs revision, or Not yet reviewed to clear the mark |
+| Revise | "Review cards needing revision" shows only those cards; "Back to full deck" returns |
+| Shuffle | Mixes the cards; marks are kept |
+| Return to first card | Goes back to card 1, keeping marks and order |
+| Restart study session | After confirming, clears every mark and the shuffled order |
+| Preview all cards | Every card on one page, with its mark |
+
+A summary appears once every card has a mark.
+
+**After refreshing the page**, the deck, the current card, the marks, the shuffled order and the revision round are restored. They are kept in `sessionStorage`, which belongs to the current browser tab and is emptied when the tab closes. Only the cards and the PDF's name and page count are kept. The PDF file and its extracted text are not, so a restored PDF deck cannot be generated again until the PDF is uploaded again. Removing, replacing or regenerating clears the stored deck. If the browser blocks storage, or it is full, studying still works, but a refresh starts again. `localStorage` is not used; it is reserved for quiz high scores.
 
 ## Run it locally
 
@@ -51,10 +68,13 @@ The generator is chosen on one line of `flashcardPipeline.js`, so a different ge
 | `js/flashcardPipeline.js` | Connects cleaner, generator and validator |
 | `js/textUtils.js` | Small text helpers shared by those modules |
 | `js/sampleDeck.js` | 24 ready-made sample cards (original text) |
-| `js/studySession.js` | Holds the current document and its flashcards |
+| `js/studySession.js` | Holds the current document, flashcards and study progress |
+| `js/studyProgress.js` | Study rules: moving, flipping, marking, shuffling, revising, restarting |
+| `js/savedSession.js` | Saves and restores the session in `sessionStorage` |
 | `js/confirmDialog.js` | Asks for confirmation before progress is lost |
 | `js/screens/homeScreen.js` | Uploading, replacing and removing a PDF; opening the sample deck |
 | `js/screens/flashcardPreview.js` | The Generate button, progress bar and card list |
+| `js/screens/studyScreen.js` | The study screen: drawing it and responding to clicks and keys |
 | `lib/pdfjs/` | PDF.js library and its licence |
 | `tests/` | Automated tests, and sample files |
 
@@ -64,7 +84,7 @@ The generator is chosen on one line of `flashcardPipeline.js`, so a different ge
 
 ## Privacy
 
-PDFs are read and turned into flashcards inside the browser and are not sent to a server. A Content Security Policy in `index.html` also tells the browser to block connections to other websites.
+PDFs are read and turned into flashcards inside the browser and are not sent to a server. Flashcards kept for a refresh stay in the browser tab's own storage. A Content Security Policy in `index.html` also tells the browser to block connections to other websites.
 
 ## Limitations
 

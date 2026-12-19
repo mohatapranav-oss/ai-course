@@ -118,6 +118,7 @@ async function handleFiles(files) {
     currentReading = null;
     startSession(studyDocument);
     showDocument(studyDocument);
+    showFlashcardPreview(studyDocument);
   } catch (error) {
     if (reading.signal.aborted) {
       return;
@@ -141,7 +142,25 @@ async function openSampleDeck() {
   startSession(sampleDocument);
   setFlashcards(cards);
   showDocument(sampleDocument);
-  showReadyMadeCards(cards);
+  showReadyMadeCards(cards, { status: `${cards.length} flashcards in the sample deck.` });
+}
+
+// After a page refresh, shows the deck that studySession.js restored from storage.
+export function showRestoredSession() {
+  const { studyDocument, flashcards } = getSession();
+  if (!studyDocument) {
+    return;
+  }
+  showDocument(studyDocument);
+  if (studyDocument.isSample) {
+    showReadyMadeCards(flashcards, { status: `${flashcards.length} flashcards in the sample deck.` });
+  } else {
+    showReadyMadeCards(flashcards, {
+      status: `${flashcards.length === 1 ? "1 flashcard" : `${flashcards.length} flashcards`} restored after refreshing the page.`,
+      message:
+        "Your flashcards and study progress were kept, but not the PDF itself. To generate the cards again or see the extracted text, upload the PDF again.",
+    });
+  }
 }
 
 async function removeDocument() {
@@ -157,7 +176,7 @@ async function confirmLosingProgress(title, acceptLabel) {
   }
   return askToConfirm({
     title,
-    message: "Your flashcard and quiz progress for this PDF will be lost. Your high scores will be kept.",
+    message: "Your flashcards and study progress for this deck will be lost. Your high scores will be kept.",
     acceptLabel,
   });
 }
@@ -226,14 +245,18 @@ function showError(message) {
   uploadError.hidden = false;
 }
 
+// Shows the document's details and extracted text. The flashcard panel is filled
+// in separately, because it differs for a new PDF, the sample and a restored deck.
 function showDocument(studyDocument) {
-  const { fileName, pageCount, pages, isSample } = studyDocument;
+  const { fileName, pageCount, pages, isSample, isRestored } = studyDocument;
   const unreadablePageCount = pages.filter((page) => countReadableCharacters(page.text) === 0).length;
 
   detailFileName.textContent = fileName;
   detailPageCount.textContent = pageCount;
   if (isSample) {
     detailStatus.textContent = "Ready-made cards about engineering basics";
+  } else if (isRestored) {
+    detailStatus.textContent = "Flashcards restored after refreshing the page";
   } else {
     detailStatus.textContent =
       unreadablePageCount === 0
@@ -241,19 +264,20 @@ function showDocument(studyDocument) {
         : `Text extracted from ${pageCount - unreadablePageCount} of ${pageCount} pages. The rest are blank or images.`;
   }
 
-  uploadStatus.textContent = isSample ? "The sample deck is open." : "Your PDF is ready.";
+  uploadStatus.textContent = isSample
+    ? "The sample deck is open."
+    : isRestored
+      ? "Your flashcards are ready to study."
+      : "Your PDF is ready.";
   replaceButton.textContent = isSample ? "Upload a PDF instead" : "Replace PDF";
   removeButton.textContent = isSample ? "Close sample deck" : "Remove PDF";
   documentDetails.hidden = false;
 
+  // A restored PDF has no saved text, so there is nothing to preview.
   previewPages.replaceChildren(...pages.map(createPagePreview));
-  textPreview.hidden = false;
+  textPreview.hidden = pages.length === 0;
 
   showUploadState("ready");
-  // The sample deck's cards are shown by openSampleDeck() instead.
-  if (!isSample) {
-    showFlashcardPreview(studyDocument);
-  }
 }
 
 // Builds one expandable block. <details> opens and closes without any JavaScript.
