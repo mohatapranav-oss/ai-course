@@ -254,32 +254,165 @@
     </section>
 
     <!-- SCREEN 3: Quiz configuration -->
+    <!-- quizSetupScreen.js fills this screen in from the current deck. -->
     <section class="container" data-screen="setup" aria-labelledby="setup-heading" hidden>
       <h1 id="setup-heading" tabindex="-1">Set up your quiz</h1>
-      <div class="card placeholder">
-        <h2>No questions yet</h2>
-        <p>This is where you will choose the number of questions or unlimited mode. Quiz setup arrives in Milestone 5.</p>
-        <a class="button" href="#home">Back to home</a>
+      <p class="note" id="setup-deck-name"></p>
+
+      <div class="card placeholder" id="setup-empty" hidden>
+        <h2 id="setup-empty-title">No flashcards yet</h2>
+        <p id="setup-empty-message">Upload a PDF and generate flashcards, or try the sample deck. Quiz questions are made from your flashcards.</p>
+        <div class="button-row">
+          <a class="button" id="setup-empty-link" href="#home">Back to home</a>
+        </div>
+      </div>
+
+      <div id="setup-area" hidden>
+        <!-- Shown when a quiz is already under way. -->
+        <div class="card notice-card" id="setup-resume" hidden>
+          <h2>Quiz in progress</h2>
+          <p id="setup-resume-text"></p>
+          <a class="button" href="#quiz">Continue quiz</a>
+        </div>
+
+        <div class="card">
+          <p class="setup-available"><strong id="setup-available-count"></strong> <span id="setup-available-text"></span></p>
+          <details class="setup-excluded" id="setup-excluded" hidden>
+            <summary id="setup-excluded-summary"></summary>
+            <p class="note">Each question needs three wrong answers that are certainly wrong and believable. When FlashQuiz cannot find them, it leaves the card out rather than guess. These cards can still be studied.</p>
+            <ul id="setup-excluded-list"></ul>
+          </details>
+        </div>
+
+        <!-- A form, so pressing Enter in the Custom box starts the quiz.
+             It is handled in JavaScript and never sent anywhere. -->
+        <form class="card" id="setup-form" novalidate>
+          <fieldset class="length-choices">
+            <legend>How many questions?</legend>
+            <div class="choice-grid" id="length-choice-grid">
+              <!-- quizSetupScreen.js adds 10, 20, 30 and 50 here. -->
+              <label class="choice" id="custom-choice">
+                <input type="radio" name="question-count" value="custom">
+                <span class="choice-label">Custom</span>
+              </label>
+            </div>
+            <div class="custom-count" id="custom-count-area" hidden>
+              <label for="custom-count">Number of questions</label>
+              <input id="custom-count" type="text" inputmode="numeric" autocomplete="off" aria-describedby="custom-count-error">
+              <p class="error-message" id="custom-count-error" hidden></p>
+            </div>
+          </fieldset>
+
+          <fieldset class="length-choices">
+            <legend>Mode</legend>
+            <div class="choice-grid choice-grid-wide">
+              <label class="choice">
+                <input type="radio" name="quiz-mode" value="standard" checked>
+                <span class="choice-label">Standard quiz</span>
+              </label>
+              <label class="choice choice-disabled">
+                <input type="radio" name="quiz-mode" value="unlimited" disabled aria-describedby="unlimited-note">
+                <span class="choice-label">Unlimited mode</span>
+                <span class="soon-tag" id="unlimited-note">Coming soon</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <p class="notice" id="setup-limit-message" role="status" hidden></p>
+          <div class="button-row">
+            <button class="button button-start-quiz" id="start-quiz-button" type="submit">Start quiz</button>
+            <button class="button button-secondary" id="use-max-button" type="button" hidden></button>
+          </div>
+        </form>
       </div>
     </section>
 
     <!-- SCREEN 4: Active quiz -->
+    <!-- quizScreen.js fills this screen in from the current quiz. -->
     <section class="container" data-screen="quiz" aria-labelledby="quiz-heading" hidden>
-      <h1 id="quiz-heading" tabindex="-1">Quiz</h1>
-      <div class="card placeholder">
-        <h2>No quiz in progress</h2>
-        <p>This is where you will answer questions and get immediate feedback. Quizzes arrive in Milestone 5.</p>
-        <a class="button" href="#home">Back to home</a>
+      <div class="study-header">
+        <h1 id="quiz-heading" tabindex="-1">Quiz</h1>
+        <button class="button button-danger" id="quit-quiz-button" type="button" hidden>Quit quiz</button>
+      </div>
+
+      <div class="card placeholder" id="quiz-empty" hidden>
+        <h2 id="quiz-empty-title">No quiz in progress</h2>
+        <p id="quiz-empty-message">Choose how many questions you want, then start a quiz.</p>
+        <div class="button-row">
+          <a class="button" id="quiz-empty-link" href="#setup">Set up a quiz</a>
+        </div>
+      </div>
+
+      <div id="quiz-area" hidden>
+        <p class="notice" id="quiz-storage-note" hidden>This browser is not letting FlashQuiz save your quiz, so refreshing the page will lose it. Everything else works normally.</p>
+
+        <div class="quiz-status">
+          <p class="study-position" id="quiz-position"></p>
+          <ul class="mark-counts" aria-label="Score so far">
+            <li class="mark-count mark-understood">Correct <strong id="quiz-correct-count">0</strong></li>
+            <li class="mark-count mark-incorrect">Incorrect <strong id="quiz-incorrect-count">0</strong></li>
+          </ul>
+        </div>
+        <progress id="quiz-progress" aria-label="Questions answered"></progress>
+
+        <div class="card quiz-card">
+          <h2 class="quiz-question" id="quiz-question" tabindex="-1"></h2>
+          <!-- quizScreen.js adds one button per answer option. -->
+          <ol class="quiz-options" id="quiz-options" aria-labelledby="quiz-question"></ol>
+
+          <div class="button-row quiz-actions">
+            <button class="button" id="submit-answer-button" type="button" disabled>Submit answer</button>
+          </div>
+          <p class="note" id="quiz-hint">Choose an answer, then select Submit. Shortcut: press 1 to 4 to choose.</p>
+
+          <!-- Feedback appears after submitting. role="status" makes screen readers read it. -->
+          <div id="quiz-feedback-area" role="status">
+            <div class="quiz-feedback" id="quiz-feedback" hidden>
+              <p class="quiz-feedback-title" id="quiz-feedback-title"></p>
+              <p id="quiz-feedback-answer"></p>
+            </div>
+          </div>
+          <details class="source-drawer quiz-source" id="quiz-source" hidden>
+            <summary id="quiz-source-summary">Source text</summary>
+            <p class="source-text" id="quiz-source-text"></p>
+          </details>
+          <div class="button-row quiz-actions">
+            <button class="button" id="next-question-button" type="button" hidden>Next question</button>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- SCREEN 5: Results and performance -->
+    <!-- SCREEN 5: Results -->
+    <!-- resultsScreen.js fills this screen in from the last quiz. -->
     <section class="container" data-screen="results" aria-labelledby="results-heading" hidden>
       <h1 id="results-heading" tabindex="-1">Your results</h1>
-      <div class="card placeholder">
-        <h2>No results yet</h2>
-        <p>This is where you will see your score, grade and the questions to review. Results arrive in Milestone 5.</p>
-        <a class="button" href="#home">Back to home</a>
+
+      <div class="card placeholder" id="results-empty" hidden>
+        <h2 id="results-empty-title">No results yet</h2>
+        <p id="results-empty-message">Finish a quiz to see your score here.</p>
+        <div class="button-row">
+          <a class="button" id="results-empty-link" href="#setup">Set up a quiz</a>
+        </div>
+      </div>
+
+      <div id="results-area" hidden>
+        <div class="card results-card">
+          <p class="results-message" id="results-message"></p>
+          <p class="results-percentage" id="results-percentage"></p>
+          <dl class="results-stats">
+            <div><dt>Questions</dt><dd id="results-total"></dd></div>
+            <div class="results-correct"><dt>Correct</dt><dd id="results-correct"></dd></div>
+            <div class="results-incorrect"><dt>Incorrect</dt><dd id="results-incorrect"></dd></div>
+          </dl>
+          <p class="note">Detailed grades and a review of each answer will be added in the next milestone.</p>
+          <div class="button-row results-actions">
+            <button class="button" id="retry-quiz-button" type="button">Retry this quiz</button>
+            <a class="button button-secondary" href="#setup">New quiz</a>
+            <a class="button button-secondary" href="#study">Study flashcards</a>
+            <a class="button button-secondary" href="#home">Home</a>
+          </div>
+        </div>
       </div>
     </section>
 

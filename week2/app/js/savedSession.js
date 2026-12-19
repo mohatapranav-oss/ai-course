@@ -9,13 +9,15 @@
 //   - document details: title, file name, page count, and whether it is the sample
 //   - the flashcards, which already contain their source sentences and page numbers
 //   - study progress: order, position, mode and marks
+//   - the current or last quiz: its questions, options and every answer given
 // What is NOT saved: the PDF file itself, and the PDF's full extracted text.
 //
-// Two separate entries are used. The deck is large but changes rarely; the progress
-// is small but changes on every click. Saving them separately keeps clicks fast.
+// Three separate entries are used. The deck is large but changes rarely; the progress
+// and quiz are small but change on every click. Saving them separately keeps clicks fast.
 
 const deckKey = "flashquiz.v1.deck";
 const progressKey = "flashquiz.v1.progress";
+const quizKey = "flashquiz.v1.quiz";
 const savedVersion = 1;
 
 // The storage to use. Tests replace it with a pretend storage.
@@ -57,18 +59,32 @@ export function saveProgress(study) {
   return writeEntry(progressKey, { version: savedVersion, study: progress });
 }
 
+// Saves the quiz, or removes the saved one when quiz is null.
+export function saveQuiz(quiz) {
+  if (quiz === null) {
+    return removeEntries([quizKey]);
+  }
+  return writeEntry(quizKey, { version: savedVersion, quiz });
+}
+
 export function clearSavedSession() {
+  return removeEntries([deckKey, progressKey, quizKey]);
+}
+
+function removeEntries(keys) {
   try {
-    storage?.removeItem(deckKey);
-    storage?.removeItem(progressKey);
+    for (const key of keys) {
+      storage?.removeItem(key);
+    }
     return true;
   } catch {
     return false;
   }
 }
 
-// Returns { studyDocument, flashcards, study } or null. The data is checked by the
-// caller (studySession.js) before it is used.
+// Returns { studyDocument, flashcards, study, quiz } or null. The data is checked by
+// the caller (studySession.js) before it is used. quiz is null when none was saved
+// or it cannot be read; the deck can still be restored without it.
 export function loadSavedSession() {
   try {
     const deck = JSON.parse(storage?.getItem(deckKey) ?? "null");
@@ -76,9 +92,23 @@ export function loadSavedSession() {
     if (deck?.version !== savedVersion || progress?.version !== savedVersion) {
       return null;
     }
-    return { studyDocument: deck.studyDocument, flashcards: deck.flashcards, study: { ...progress.study, flipped: false } };
+    return {
+      studyDocument: deck.studyDocument,
+      flashcards: deck.flashcards,
+      study: { ...progress.study, flipped: false },
+      quiz: loadSavedQuiz(),
+    };
   } catch {
     // Unreadable data (for example, cut short or edited by hand) is treated as missing.
+    return null;
+  }
+}
+
+function loadSavedQuiz() {
+  try {
+    const saved = JSON.parse(storage?.getItem(quizKey) ?? "null");
+    return saved?.version === savedVersion ? (saved.quiz ?? null) : null;
+  } catch {
     return null;
   }
 }

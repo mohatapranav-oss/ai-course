@@ -83,7 +83,7 @@ async function generateFlashcards() {
   if (hasProgress) {
     const confirmed = await askToConfirm({
       title: "Generate flashcards again?",
-      message: "The new cards will replace the current ones, and your study progress with them will be lost.",
+      message: "The new cards will replace the current ones, and your study and quiz progress with them will be lost.",
       acceptLabel: "Generate again",
       cancelLabel: "Keep current cards",
     });

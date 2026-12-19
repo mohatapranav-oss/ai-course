@@ -5,14 +5,15 @@
 // Each card quotes a sentence from the sample "pages" below, so the same
 // validator that checks generated cards can check these too.
 //
-// Two cards are deliberately unsuitable for graded quizzes: they are the only
-// cards in their category ("law" and "comparison"), so no other card can supply
-// believable wrong options for them. They stay in the study deck.
+// Three cards are unsuitable for quizzes, because no other card can supply believable
+// wrong answers for them. Two are the only cards in their category ("law" and
+// "comparison"), and one is the only "used for" question. They stay in the study
+// deck. The other 21 cards become quiz questions (see questionBank.js).
 
 export const sampleDeckTitle = "FlashQuiz sample deck: engineering basics";
 
-// Ids of the two cards that a quiz should leave out (used by tests in later milestones).
-export const sampleCardsUnsuitableForQuiz = ["sample-5", "sample-18"];
+// Ids of the cards that questionBank.js leaves out of quizzes (checked by the tests).
+export const sampleCardsUnsuitableForQuiz = ["sample-5", "sample-18", "sample-22"];
 
 // [id, category, term, question, answer, page, source sentence]
 const cardData = [

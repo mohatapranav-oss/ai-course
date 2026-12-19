@@ -4,7 +4,8 @@
 // localStorage, so clearing a session cannot delete them.
 
 import { cardCategories } from "./cardValidator.js";
-import { clearSavedSession, loadSavedSession, saveDeck, saveProgress } from "./savedSession.js";
+import { isValidQuiz } from "./quizEngine.js";
+import { clearSavedSession, loadSavedSession, saveDeck, saveProgress, saveQuiz } from "./savedSession.js";
 import { sampleDocument } from "./sampleDeck.js";
 import { createStudyProgress, hasAnyMarks, isValidStudyProgress } from "./studyProgress.js";
 
@@ -13,7 +14,7 @@ function createEmptySession() {
     studyDocument: null,
     flashcards: [], // Set by setFlashcards() after generation, or from the sample deck.
     study: null, // Study progress (see studyProgress.js), created with the flashcards.
-    quiz: null, // Filled in Milestone 5.
+    quiz: null, // The current or last quiz (see quizEngine.js), or null.
     hasProgress: false,
   };
 }
@@ -46,11 +47,12 @@ export function clearSession() {
 }
 
 // Replaces the flashcards, for example after generating them again. Study progress
-// starts afresh, because the old marks belonged to the old cards.
+// and any quiz start afresh, because they belonged to the old cards.
 // A copy of the list is stored, so later changes to the caller's array cannot affect it.
 export function setFlashcards(flashcards) {
   session.flashcards = [...flashcards];
   session.study = createStudyProgress(session.flashcards);
+  session.quiz = null;
   session.hasProgress = false;
 
   if (session.flashcards.length === 0) {
@@ -58,7 +60,8 @@ export function setFlashcards(flashcards) {
     isSaved = true;
     return;
   }
-  isSaved = saveDeck(session.studyDocument, session.flashcards) && saveProgress(session.study);
+  // The quiz entry is removed first, so a quiz on the old cards can never be restored.
+  isSaved = saveQuiz(null) && saveDeck(session.studyDocument, session.flashcards) && saveProgress(session.study);
 }
 
 // Stores new study progress (from studyProgress.js) and saves it.
@@ -70,7 +73,18 @@ export function updateStudy(study) {
   }
 }
 
-// Quiz mode will call this once the user has done something worth keeping.
+// Stores a new or changed quiz (from quizEngine.js) and saves it straight away, so
+// a refresh can never undo an answer. An abandoned quiz is not kept: pass it, or
+// null, to forget the quiz.
+export function updateQuiz(quiz) {
+  session.quiz = quiz === null || quiz.status === "abandoned" ? null : quiz;
+  session.hasProgress = (session.study !== null && hasAnyMarks(session.study)) || session.quiz !== null;
+  if (isSaved) {
+    isSaved = saveQuiz(session.quiz);
+  }
+}
+
+// Used when something worth keeping happened that has no other record.
 export function recordProgress() {
   session.hasProgress = true;
 }
@@ -83,7 +97,7 @@ export function restoreSavedSession() {
     clearSavedSession();
     return false;
   }
-  const { studyDocument, flashcards, study } = saved;
+  const { studyDocument, flashcards, study, quiz } = saved;
   if (!isValidSavedDocument(studyDocument) || !areValidSavedCards(flashcards, studyDocument.pageCount)) {
     clearSavedSession();
     return false;
@@ -91,6 +105,12 @@ export function restoreSavedSession() {
   if (!isValidStudyProgress(study, flashcards)) {
     clearSavedSession();
     return false;
+  }
+
+  // A quiz that does not fit these cards is dropped, but the deck is still restored.
+  const isQuizUsable = quiz !== null && isValidQuiz(quiz, flashcards);
+  if (!isQuizUsable) {
+    saveQuiz(null);
   }
 
   session = {
@@ -102,7 +122,8 @@ export function restoreSavedSession() {
       : { title: studyDocument.title, fileName: studyDocument.fileName, pageCount: studyDocument.pageCount, pages: [], isRestored: true },
     flashcards,
     study,
-    hasProgress: hasAnyMarks(study),
+    quiz: isQuizUsable ? quiz : null,
+    hasProgress: hasAnyMarks(study) || isQuizUsable,
   };
   isSaved = true;
   return true;

@@ -29,3 +29,19 @@ export const flashcardSettings = {
   // Below this many cards, the app explains why so few were found.
   fewCardsWarning: 5,
 };
+
+export const quizSettings = {
+  // Every question has one correct answer and this many wrong ones.
+  distractorsPerQuestion: 3,
+
+  // Two answers count as the same answer (so they can never appear side by side)
+  // when at least this share of their important words is the same.
+  equivalentAnswerSimilarity: 0.8,
+
+  // Two questions count as the same question at this share of shared words.
+  // A card asking the same question can never supply wrong answers for another.
+  equivalentQuestionSimilarity: 0.8,
+
+  // The quiz lengths offered on the setup screen. "Custom" allows any other number.
+  questionCountChoices: [10, 20, 30, 50],
+};
