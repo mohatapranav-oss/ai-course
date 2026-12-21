@@ -6,7 +6,7 @@ FlashQuiz is a web app that will turn study PDFs into flashcards and quizzes, en
 
 ## Status
 
-Milestone 5: you can upload a PDF, generate flashcards from it automatically, study them one at a time, and take a multiple-choice quiz made from them. A 24-card sample deck can be opened without a PDF. Grades, detailed performance reports and unlimited mode are not built yet.
+Milestone 6: you can upload a PDF, generate flashcards from it automatically, study them one at a time, take a multiple-choice quiz made from them, and get a graded result with a question-by-question review. A 24-card sample deck can be opened without a PDF. Unlimited mode and saved high scores are not built yet.
 
 ## Studying
 
@@ -30,7 +30,27 @@ A summary appears once every card has a mark.
 1. **Quiz setup** shows how many quiz questions the deck has, and which flashcards were left out and why.
 2. Choose 10, 20, 30 or 50 questions, or a custom number (a whole number from 1 upwards). If the deck has fewer questions than you ask for, FlashQuiz says so and offers all of them instead. Unlimited mode is shown but not available yet.
 3. Each question has four options. Choose one (click it, or press 1 to 4), then select **Submit answer**. The options then lock, and the result is shown in words and symbols as well as colour, with the source sentence and its PDF page.
-4. After the last question, **Results** shows the number of questions, correct and incorrect answers, and the percentage. You can retry the same questions in a new order, set up a new quiz, go back to studying, or go home.
+4. After the last question, **Results** shows your percentage, grade and message, the number of questions, correct and incorrect answers, and where your score sits on the grade scale. You can retry the same questions in a new order, revise the flashcards you got wrong, set up a new quiz, study the whole deck, or go home.
+
+### Grades
+
+Percentage = (correct answers ÷ total questions) × 100, unrounded, decides the grade. It is displayed with at most two decimal places, cut off rather than rounded, so the number shown never crosses into a higher grade: 79.99% is shown as "79.99%" and is a Distinction, and 2 out of 3 is shown as "66.66%".
+
+| Percentage | Grade | Message |
+|---|---|---|
+| 80 and above | High Distinction (HD) | Congratulations! You have passed the quiz with a High Distinction |
+| 70 to below 80 | Distinction (D) | Congratulations! You have passed the quiz with a Distinction |
+| 60 to below 70 | Credit (C) | Congratulations! You have passed the quiz with a Credit |
+| 50 to below 60 | Pass (P) | Congratulations! You have passed the quiz |
+| Below 50 | Fail (N) | You have failed the quiz. Keep practising and try again! |
+
+Only a finished quiz is graded. An unfinished quiz shows "Quiz still in progress", and a quiz you quit is not kept.
+
+### Question review
+
+Under the grade, every question is listed in the order asked: the question, your answer, the correct answer, whether you were right, and the source sentence with its PDF page. You can show all questions, only correct ones, or only incorrect ones. **Revise incorrect answers** marks the flashcards behind your wrong answers "Needs revision" and opens a study round of just those cards; your other study marks are kept.
+
+Results are kept after a refresh. The review filter goes back to "All" after a refresh, because it is a display choice. Starting a new quiz or retrying replaces the result, and removing, replacing or regenerating the deck clears it.
 
 Quitting a quiz asks first. A quiz in progress, including every submitted answer, is kept in `sessionStorage`, so a refresh continues where you were and an answered question stays answered. Removing, replacing or regenerating the deck clears the quiz.
 
@@ -101,7 +121,8 @@ The generator is chosen on one line of `flashcardPipeline.js`, so a different ge
 | `js/quizLength.js` | Checks the number of questions requested |
 | `js/screens/quizSetupScreen.js` | Choosing the quiz length and starting a quiz |
 | `js/screens/quizScreen.js` | One question at a time, with feedback |
-| `js/screens/resultsScreen.js` | The score at the end of a quiz |
+| `js/grading.js` | Grades, grade messages and the question review |
+| `js/screens/resultsScreen.js` | The results dashboard and question review |
 | `lib/pdfjs/` | PDF.js library and its licence |
 | `tests/` | Automated tests, and sample files |
 
