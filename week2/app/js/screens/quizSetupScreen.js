@@ -1,11 +1,13 @@
-// quizSetupScreen.js: choosing the quiz length and starting a quiz.
+// quizSetupScreen.js: choosing the mode and length, and starting a quiz.
 
 import { askToConfirm } from "../confirmDialog.js";
 import { quizSettings } from "../config.js";
-import { createQuestionBank } from "../questionBank.js";
+import { getQuestionBank, getTopicFingerprint } from "../deckQuestions.js";
+import { canSaveHighScores, getHighScore } from "../highScores.js";
 import { createQuiz, getScore } from "../quizEngine.js";
 import { fitQuestionCount, parseQuestionCount } from "../quizLength.js";
 import { getSession, updateQuiz } from "../studySession.js";
+import { createUnlimitedQuiz, getStreak, isUnlimited } from "../unlimitedMode.js";
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -24,6 +26,7 @@ const excludedDetails = $("#setup-excluded");
 const excludedSummary = $("#setup-excluded-summary");
 const excludedList = $("#setup-excluded-list");
 const form = $("#setup-form");
+const lengthChoices = $("#length-choices");
 const choiceGrid = $("#length-choice-grid");
 const customChoice = $("#custom-choice");
 const customArea = $("#custom-count-area");
@@ -31,17 +34,11 @@ const customInput = $("#custom-count");
 const customError = $("#custom-count-error");
 const limitMessage = $("#setup-limit-message");
 const useMaxButton = $("#use-max-button");
-
-// Question banks already worked out, one per deck. A WeakMap forgets a deck's bank
-// automatically once the deck itself is no longer used.
-const banks = new WeakMap();
-
-export function getQuestionBank(flashcards) {
-  if (!banks.has(flashcards)) {
-    banks.set(flashcards, createQuestionBank(flashcards));
-  }
-  return banks.get(flashcards);
-}
+const startButton = $("#start-quiz-button");
+const unlimitedInfo = $("#unlimited-info");
+const highScoreText = $("#setup-high-score");
+const unlimitedRules = $("#setup-unlimited-rules");
+const scoreNote = $("#setup-score-note");
 
 export function initialiseQuizSetup() {
   // One choice for each preset length, added before "Custom".
@@ -66,6 +63,10 @@ export function initialiseQuizSetup() {
       hideError();
       updateLimitMessage();
     }
+    if (event.target.name === "quiz-mode") {
+      hideError();
+      renderMode();
+    }
   });
   customInput.addEventListener("input", () => {
     hideError();
@@ -77,7 +78,7 @@ export function initialiseQuizSetup() {
     startFromForm();
   });
   useMaxButton.addEventListener("click", () => {
-    startQuiz(getQuestionBank(getSession().flashcards).questions.length);
+    startStandardQuiz(getQuestionBank(getSession().flashcards).questions.length);
   });
 
   // New cards can arrive while this screen is open.
@@ -91,6 +92,15 @@ export function initialiseQuizSetup() {
 // Called by main.js each time the screen is opened.
 export function showQuizSetup() {
   render();
+}
+
+// Lets another screen choose the mode before opening this one.
+export function selectQuizMode(mode) {
+  form.elements["quiz-mode"].value = mode;
+}
+
+function isUnlimitedChosen() {
+  return form.elements["quiz-mode"].value === "unlimited";
 }
 
 // ---------- Drawing the screen ----------
@@ -138,9 +148,32 @@ function render() {
   resumeCard.hidden = quiz?.status !== "active";
   if (quiz?.status === "active") {
     const { answered, total } = getScore(quiz);
-    resumeText.textContent = `You have answered ${answered} of ${total} questions. Starting a new quiz will end it.`;
+    resumeText.textContent = isUnlimited(quiz)
+      ? `Unlimited Mode, with a current streak of ${getStreak(quiz)}. Starting a new quiz will end it.`
+      : `You have answered ${answered} of ${total} questions. Starting a new quiz will end it.`;
   }
+  renderMode();
+}
+
+// Unlimited Mode has no length to choose, so its rules and high score are shown instead.
+function renderMode() {
+  const unlimited = isUnlimitedChosen();
+  lengthChoices.hidden = unlimited;
+  unlimitedInfo.hidden = !unlimited;
+  startButton.textContent = unlimited ? "Start Unlimited Mode" : "Start quiz";
   updateLimitMessage();
+  if (!unlimited) {
+    return;
+  }
+  const { flashcards } = getSession();
+  const available = getQuestionBank(flashcards).questions.length;
+  const best = getHighScore(getTopicFingerprint(flashcards));
+  highScoreText.textContent = best === 0 ? "none yet" : `${best} of ${available}`;
+  unlimitedRules.textContent =
+    `Each correct answer adds one to your streak, and your first wrong answer ends the quiz. ` +
+    `${available === 1 ? "The 1 available question is" : `All ${available} available questions are`} asked at most once, in a random order. ` +
+    "Answer every one correctly to master the topic.";
+  scoreNote.hidden = canSaveHighScores();
 }
 
 function showEmpty(title, message, link) {
@@ -167,7 +200,7 @@ function readChosenCount() {
 // When a preset asks for more questions than exist, say so straight away.
 function updateLimitMessage() {
   const chosen = form.elements["question-count"].value;
-  if (chosen === "custom" || setupArea.hidden) {
+  if (chosen === "custom" || setupArea.hidden || isUnlimitedChosen()) {
     hideLimitMessage();
     return;
   }
@@ -211,6 +244,10 @@ function hideError() {
 // ---------- Starting ----------
 
 function startFromForm() {
+  if (isUnlimitedChosen()) {
+    startUnlimitedQuiz();
+    return;
+  }
   const { count, error } = readChosenCount();
   if (error) {
     showError(error);
@@ -221,20 +258,34 @@ function startFromForm() {
     useMaxButton.focus();
     return;
   }
-  startQuiz(count);
+  startStandardQuiz(count);
 }
 
-async function startQuiz(count) {
-  const { flashcards, quiz } = getSession();
+function startStandardQuiz(count) {
   // A quiz needs at least one question (the screen never offers fewer, but this
   // makes sure of it).
-  if (!(count >= 1) || getQuestionBank(flashcards).questions.length === 0) {
+  if (count >= 1) {
+    startQuiz((questions) => createQuiz(questions, count));
+  }
+}
+
+function startUnlimitedQuiz() {
+  startQuiz((questions, flashcards) => createUnlimitedQuiz(questions, getHighScore(getTopicFingerprint(flashcards))));
+}
+
+// "makeQuiz" is a function that creates the chosen kind of quiz. It is only called
+// once the user has agreed to give up any quiz already under way.
+async function startQuiz(makeQuiz) {
+  const { flashcards, quiz } = getSession();
+  if (getQuestionBank(flashcards).questions.length === 0) {
     return;
   }
   if (quiz?.status === "active") {
     const confirmed = await askToConfirm({
       title: "Start a new quiz?",
-      message: "The quiz you have not finished will end, and its answers will not be kept.",
+      message: isUnlimited(quiz)
+        ? `Your current streak of ${getStreak(quiz)} will end. Your personal high score is kept.`
+        : "The quiz you have not finished will end, and its answers will not be kept.",
       acceptLabel: "Start new quiz",
       cancelLabel: "Keep current quiz",
     });
@@ -243,7 +294,6 @@ async function startQuiz(count) {
       return;
     }
   }
-  const bank = getQuestionBank(flashcards);
-  updateQuiz(createQuiz(bank.questions, count));
+  updateQuiz(makeQuiz(getQuestionBank(flashcards).questions, flashcards));
   window.location.hash = "#quiz";
 }

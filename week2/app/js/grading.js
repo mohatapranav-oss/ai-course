@@ -14,17 +14,18 @@ export const grades = [
   { code: "N", name: "Fail", minimum: 0, message: "You have failed the quiz. Keep practising and try again!" },
 ];
 
-// The grade for a percentage. The percentage is used UNROUNDED: 79.99 is a D,
-// even though it would be displayed as "80%".
+// The grade for a percentage. The percentage is used UNROUNDED: 79.996 is a D,
+// although it is above 79.99.
 export function getGrade(percentage) {
   return grades.find((grade) => percentage >= grade.minimum) ?? grades[grades.length - 1];
 }
 
 // The full result of a finished quiz, or null when the quiz cannot be graded:
-// no quiz, an abandoned or unfinished quiz, or a quiz without questions.
+// no quiz, an abandoned or unfinished quiz, or a quiz without questions. Unlimited
+// quizzes are never graded: they have a streak instead (see unlimitedMode.js).
 // percentage = (correct answers / total questions) × 100
 export function gradeQuiz(quiz) {
-  if (!quiz || quiz.status !== "complete" || quiz.questions.length === 0 || quiz.answers.length !== quiz.questions.length) {
+  if (!quiz || quiz.mode === "unlimited" || quiz.status !== "complete" || quiz.questions.length === 0 || quiz.answers.length !== quiz.questions.length) {
     return null;
   }
   const score = getScore(quiz);

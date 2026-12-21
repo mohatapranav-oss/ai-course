@@ -1,6 +1,6 @@
 // studySession.js: holds everything belonging to the deck being studied.
 // It keeps a copy in sessionStorage (through savedSession.js), so a refresh does not
-// lose it. High scores must never be stored here: they will be saved separately in
+// lose it. High scores are not stored here: highScores.js saves them separately in
 // localStorage, so clearing a session cannot delete them.
 
 import { cardCategories } from "./cardValidator.js";

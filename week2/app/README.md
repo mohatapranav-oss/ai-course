@@ -2,11 +2,11 @@
 
 **Learn. Recall. Master.**
 
-FlashQuiz is a web app that will turn study PDFs into flashcards and quizzes, entirely in the browser. It uses HTML, CSS and plain JavaScript, with no server or AI service.
+FlashQuiz is a web app that turns study PDFs into flashcards and quizzes, entirely in the browser. It uses HTML, CSS and plain JavaScript, with no server or AI service.
 
 ## Status
 
-Milestone 6: you can upload a PDF, generate flashcards from it automatically, study them one at a time, take a multiple-choice quiz made from them, and get a graded result with a question-by-question review. A 24-card sample deck can be opened without a PDF. Unlimited mode and saved high scores are not built yet.
+Milestone 7: you can upload a PDF, generate flashcards from it automatically, study them one at a time, take a multiple-choice quiz made from them, and get a graded result with a question-by-question review. In Unlimited Mode you build a streak until your first mistake, with a saved high score for each topic. A 24-card sample deck can be opened without a PDF.
 
 ## Studying
 
@@ -23,12 +23,12 @@ Milestone 6: you can upload a PDF, generate flashcards from it automatically, st
 
 A summary appears once every card has a mark.
 
-**After refreshing the page**, the deck, the current card, the marks, the shuffled order and the revision round are restored. They are kept in `sessionStorage`, which belongs to the current browser tab and is emptied when the tab closes. Only the cards and the PDF's name and page count are kept. The PDF file and its extracted text are not, so a restored PDF deck cannot be generated again until the PDF is uploaded again. Removing, replacing or regenerating clears the stored deck. If the browser blocks storage, or it is full, studying still works, but a refresh starts again. `localStorage` is not used; it is reserved for quiz high scores.
+**After refreshing the page**, the deck, the current card, the marks, the shuffled order and the revision round are restored. They are kept in `sessionStorage`, which belongs to the current browser tab and is emptied when the tab closes. Only the cards and the PDF's name and page count are kept. The PDF file and its extracted text are not, so a restored PDF deck cannot be generated again until the PDF is uploaded again. Removing, replacing or regenerating clears the stored deck. If the browser blocks storage, or it is full, studying still works, but a refresh starts again. `localStorage` is used only for Unlimited Mode high scores.
 
 ## Quizzes
 
 1. **Quiz setup** shows how many quiz questions the deck has, and which flashcards were left out and why.
-2. Choose 10, 20, 30 or 50 questions, or a custom number (a whole number from 1 upwards). If the deck has fewer questions than you ask for, FlashQuiz says so and offers all of them instead. Unlimited mode is shown but not available yet.
+2. Choose 10, 20, 30 or 50 questions, or a custom number (a whole number from 1 upwards). If the deck has fewer questions than you ask for, FlashQuiz says so and offers all of them instead. For Unlimited Mode, see below.
 3. Each question has four options. Choose one (click it, or press 1 to 4), then select **Submit answer**. The options then lock, and the result is shown in words and symbols as well as colour, with the source sentence and its PDF page.
 4. After the last question, **Results** shows your percentage, grade and message, the number of questions, correct and incorrect answers, and where your score sits on the grade scale. You can retry the same questions in a new order, revise the flashcards you got wrong, set up a new quiz, study the whole deck, or go home.
 
@@ -53,6 +53,22 @@ Under the grade, every question is listed in the order asked: the question, your
 Results are kept after a refresh. The review filter goes back to "All" after a refresh, because it is a display choice. Starting a new quiz or retrying replaces the result, and removing, replacing or regenerating the deck clears it.
 
 Quitting a quiz asks first. A quiz in progress, including every submitted answer, is kept in `sessionStorage`, so a refresh continues where you were and an answered question stays answered. Removing, replacing or regenerating the deck clears the quiz.
+
+### Unlimited Mode
+
+Choose **Unlimited Mode** in Quiz setup. Every available question is asked at most once, in a random order. Each correct answer adds one to your streak, and the first wrong answer ends the quiz. There is no percentage or grade.
+
+- **Results** show your final streak, your personal high score, whether it is new, and the question you missed with both answers and its source. You can retry, revise that flashcard, study the deck, set up a standard quiz, or go home.
+- **Mastery:** answering every available question correctly shows "Congratulations! You have mastered this topic". This covers the questions FlashQuiz could make, not necessarily everything in the PDF.
+- **Refreshing** keeps the question order, streak and answers. An answer is saved the moment it is submitted, so a refresh cannot undo it.
+
+**High scores** are saved in `localStorage`, so they last after the browser is closed. A score is saved as soon as your streak passes the old one.
+
+- Each topic is recognised by a *fingerprint*: a short code calculated from its questions and answers. Renaming a PDF keeps its high score, and two different PDFs with the same name have separate ones. The sample deck has its own.
+- Only the fingerprint, the best streak and the number of questions are saved. The PDF, its text and its name are not.
+- Removing or replacing a PDF keeps its high score. Clearing the browser's site data deletes them all.
+- If the browser blocks storage, FlashQuiz says so and keeps the high score until the page is closed or refreshed. Damaged data is ignored.
+- If a future version of FlashQuiz makes different questions from the same PDF, that PDF starts with a new high score.
 
 ### How questions are made
 
@@ -118,11 +134,14 @@ The generator is chosen on one line of `flashcardPipeline.js`, so a different ge
 | `js/screens/studyScreen.js` | The study screen: drawing it and responding to clicks and keys |
 | `js/questionBank.js` | Turns flashcards into multiple-choice questions with reliable wrong answers |
 | `js/quizEngine.js` | Quiz rules: choosing and shuffling questions, answers, score, retry, quitting |
+| `js/unlimitedMode.js` | Unlimited Mode rules: streak, mastery and results |
+| `js/highScores.js` | Topic fingerprints, and high scores in `localStorage` |
+| `js/deckQuestions.js` | The questions and fingerprint for the current deck |
 | `js/quizLength.js` | Checks the number of questions requested |
-| `js/screens/quizSetupScreen.js` | Choosing the quiz length and starting a quiz |
+| `js/screens/quizSetupScreen.js` | Choosing the mode and length, and starting a quiz |
 | `js/screens/quizScreen.js` | One question at a time, with feedback |
 | `js/grading.js` | Grades, grade messages and the question review |
-| `js/screens/resultsScreen.js` | The results dashboard and question review |
+| `js/screens/resultsScreen.js` | The results dashboard, question review and Unlimited Mode results |
 | `lib/pdfjs/` | PDF.js library and its licence |
 | `tests/` | Automated tests, and sample files |
 
@@ -132,7 +151,7 @@ The generator is chosen on one line of `flashcardPipeline.js`, so a different ge
 
 ## Privacy
 
-PDFs are read and turned into flashcards inside the browser and are not sent to a server. Flashcards kept for a refresh stay in the browser tab's own storage. A Content Security Policy in `index.html` also tells the browser to block connections to other websites.
+PDFs are read and turned into flashcards inside the browser and are not sent to a server. Flashcards kept for a refresh stay in the browser tab's own storage. High scores are saved in the browser without any document text. A Content Security Policy in `index.html` also tells the browser to block connections to other websites.
 
 ## Limitations
 
