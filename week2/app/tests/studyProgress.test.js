@@ -19,6 +19,7 @@ import {
   markCard,
   restartStudy,
   returnToFirstCard,
+  reviseCards,
   shuffleCards,
   showFullDeck,
   startRevision,
@@ -212,4 +213,19 @@ test("saved progress is accepted only if it fits the cards", () => {
   for (const progress of broken) {
     assert.equal(isValidStudyProgress(progress, cards), false, JSON.stringify(progress));
   }
+});
+
+test("revising chosen cards: marks them, keeps other marks, and studies only those", () => {
+  let progress = markCard(createStudyProgress(cards), "card-1", "understood");
+  progress = markCard(progress, "card-2", "understood");
+  progress = markCard(progress, "card-5", "revision");
+  const revised = reviseCards(progress, ["card-4", "card-2", "card-99"]);
+  assert.equal(revised.mode, "revision");
+  assert.deepEqual(getActiveIds(revised), ["card-2", "card-4"], "deck order, unknown ids ignored");
+  assert.equal(getMark(revised, "card-2"), "revision", "a wrong answer overrides Understood");
+  assert.equal(getMark(revised, "card-1"), "understood", "other marks are kept");
+  assert.equal(getMark(revised, "card-5"), "revision");
+  assert.equal(revised.position, 0);
+  assert.ok(isValidStudyProgress(revised, cards));
+  assert.equal(reviseCards(progress, []), progress);
 });

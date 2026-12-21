@@ -18,6 +18,8 @@
   --green-soft: #ecfdf3;
   --amber: #b45309; /* Needs revision */
   --amber-soft: #fffbeb;
+  --teal: #0f766e; /* Distinction */
+  --teal-soft: #f0fdfa;
 
   --radius: 16px;
   --radius-small: 10px;
@@ -1055,31 +1057,94 @@ section.container {
 }
 
 /* ---------- Results ---------- */
+
+/* Each grade has a colour. resultsScreen.js sets data-grade on the card, and the
+   colour then flows to the ring, badge and marker through --grade-colour.
+   The grade is always written as well, so colour is never the only sign. */
 .results-card {
-  max-width: 44rem;
-  margin-inline: auto;
-  text-align: center;
-  border-top: 6px solid var(--indigo);
+  --grade-colour: var(--indigo);
+  --grade-soft: var(--page);
+  max-width: 52rem;
+  margin: 0 auto 1.5rem;
+  border-top: 6px solid var(--grade-colour);
 }
 
-.results-message {
-  font-size: 1.15rem;
-  font-weight: 600;
+.results-card[data-grade="HD"] { --grade-colour: var(--green); --grade-soft: var(--green-soft); }
+.results-card[data-grade="D"] { --grade-colour: var(--teal); --grade-soft: var(--teal-soft); }
+.results-card[data-grade="C"] { --grade-colour: var(--indigo); --grade-soft: #eef0ff; }
+.results-card[data-grade="P"] { --grade-colour: var(--amber); --grade-soft: var(--amber-soft); }
+.results-card[data-grade="N"] { --grade-colour: var(--red); --grade-soft: var(--red-soft); }
+
+.results-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem 2rem;
+  margin-bottom: 1.5rem;
+}
+
+/* A ring filled to the score with a conic gradient: the coloured part runs from
+   0 to --score percent of the way round. The inner circle is the card colour. */
+.score-ring {
+  --score: 0;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 11rem;
+  height: 11rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, var(--white) 78%, transparent 79%),
+    conic-gradient(var(--grade-colour) calc(var(--score) * 1%), var(--border) 0);
 }
 
 .results-percentage {
-  margin: 0.25rem 0 1rem;
-  color: var(--indigo);
-  font-size: clamp(3rem, 10vw, 4.5rem);
+  margin: 0;
+  color: var(--grade-colour);
+  font-size: 2.6rem;
   font-weight: 800;
   line-height: 1;
+}
+
+.results-grade-area {
+  flex: 1 1 18rem;
+  max-width: 28rem;
+}
+
+.grade-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 0.6rem;
+  padding: 0.3rem 1rem 0.3rem 0.4rem;
+  border: 2px solid var(--grade-colour);
+  border-radius: 999px;
+  background: var(--grade-soft);
+  color: var(--grade-colour);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.grade-code {
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--grade-colour);
+  color: var(--white);
+}
+
+.results-message {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 600;
 }
 
 .results-stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0.75rem;
-  margin: 0 0 1rem;
+  margin: 0 0 1.5rem;
+  text-align: center;
 }
 
 .results-stats div {
@@ -1107,8 +1172,146 @@ section.container {
   color: var(--red);
 }
 
+/* The grade scale: five bands sized by their share of 0–100%, with a marker
+   placed at the score (left: --score percent). */
+.grade-scale {
+  margin-bottom: 1.5rem;
+}
+
+.grade-scale-title {
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.grade-scale-bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: 50fr 10fr 10fr 10fr 20fr;
+  margin-bottom: 1.5rem;
+  border-radius: var(--radius-small);
+  overflow: visible;
+}
+
+.grade-band {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.35rem 0.1rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.grade-band small {
+  font-weight: 500;
+  font-size: 0.7rem;
+}
+
+.grade-band[data-band="N"] { border-radius: var(--radius-small) 0 0 var(--radius-small); background: var(--red-soft); color: var(--red); }
+.grade-band[data-band="P"] { background: var(--amber-soft); color: var(--amber); }
+.grade-band[data-band="C"] { background: #eef0ff; color: var(--indigo); }
+.grade-band[data-band="D"] { background: var(--teal-soft); color: var(--teal); }
+.grade-band[data-band="HD"] { border-radius: 0 var(--radius-small) var(--radius-small) 0; background: var(--green-soft); color: var(--green); }
+
+.grade-marker {
+  --score: 0;
+  position: absolute;
+  top: -0.35rem;
+  bottom: -0.35rem;
+  left: clamp(0%, calc(var(--score) * 1%), 100%);
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--navy);
+}
+
+/* A small triangle under the marker. */
+.grade-marker::after {
+  content: "";
+  position: absolute;
+  bottom: -0.55rem;
+  left: 50%;
+  border: 0.4rem solid transparent;
+  border-top-color: var(--navy);
+  transform: translateX(-50%);
+}
+
 .results-actions {
   justify-content: center;
+  margin-bottom: 0;
+}
+
+/* ---------- Question review ---------- */
+.review-card {
+  max-width: 52rem;
+  margin-inline: auto;
+}
+
+.review-card h2 {
+  margin-top: 0;
+}
+
+.review-list {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-item {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border);
+  border-left: 6px solid var(--border);
+  border-radius: var(--radius-small);
+  overflow-wrap: anywhere;
+}
+
+.review-item.is-correct {
+  border-left-color: var(--green);
+}
+
+.review-item.is-incorrect {
+  border-left-color: var(--red);
+}
+
+.review-status {
+  margin: 0 0 0.25rem;
+  font-weight: 700;
+}
+
+.review-item.is-correct .review-status {
+  color: var(--green);
+}
+
+.review-item.is-incorrect .review-status {
+  color: var(--red);
+}
+
+.review-question {
+  margin: 0 0 0.6rem;
+  font-size: 1.1rem;
+}
+
+.review-answers {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 1rem;
+  margin: 0 0 0.6rem;
+}
+
+.review-answers dt {
+  color: var(--text-soft);
+  font-weight: 600;
+}
+
+.review-answers dd {
+  margin: 0;
+}
+
+.review-source summary {
+  cursor: pointer;
+  font-weight: 600;
 }
 
 .placeholder {
@@ -1183,6 +1386,33 @@ section.container {
 
   .choice-grid-wide {
     grid-template-columns: 1fr;
+  }
+
+  .score-ring {
+    width: 9rem;
+    height: 9rem;
+  }
+
+  .results-percentage {
+    font-size: 2.1rem;
+  }
+
+  .results-grade-area {
+    text-align: center;
+  }
+
+  /* Labels stack above answers on narrow screens. */
+  .review-answers {
+    grid-template-columns: 1fr;
+    gap: 0 0;
+  }
+
+  .review-answers dd {
+    margin-bottom: 0.4rem;
+  }
+
+  .grade-band small {
+    display: none;
   }
 }
 

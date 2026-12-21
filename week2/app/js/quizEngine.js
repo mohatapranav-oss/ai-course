@@ -107,7 +107,12 @@ export function goToNextQuestion(quiz, now = Date.now()) {
 }
 
 // Counts for the score display. The percentage is of all questions in the quiz,
-// kept unrounded, so later grading can compare it with exact boundaries.
+// kept unrounded, so grading (grading.js) can compare it with exact boundaries.
+// It is calculated as (correct × 100) / total rather than (correct / total) × 100:
+// the same formula, but multiplying first keeps whole-number results exact. For
+// example (29 / 50) × 100 gives 57.99999999999999 on a computer, while
+// (29 × 100) / 50 gives exactly 58. Whenever the true percentage is a whole number,
+// this order gives it exactly, so a score on a grade boundary is never misjudged.
 export function getScore(quiz) {
   const correct = quiz.answers.filter((answer) => answer.isCorrect).length;
   const total = quiz.questions.length;
@@ -116,14 +121,23 @@ export function getScore(quiz) {
     answered: quiz.answers.length,
     correct,
     incorrect: quiz.answers.length - correct,
-    percentage: total === 0 ? 0 : (correct / total) * 100,
+    percentage: total === 0 ? 0 : (correct * 100) / total,
   };
 }
 
-// "85%", or one decimal place when needed: "66.7%".
+// The percentage for display: at most two decimal places, CUT OFF (truncated)
+// rather than rounded. Rounding could push a score up across a grade boundary:
+// 79.996% would round to "80%" although it is a Distinction. Truncating can only
+// lower the displayed number, and never below the boundary the true score has
+// reached, because every boundary is a whole number. So the displayed number
+// always lies in the same grade band as the true score.
+//   80 → "80%"   66.666… → "66.66%"   79.996 → "79.99%"   57.142… → "57.14%"
+// The grade itself is always decided from the unrounded percentage (grading.js).
 export function formatPercentage(percentage) {
-  const rounded = Math.round(percentage * 10) / 10;
-  return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)}%`;
+  // The tiny 1e-9 guards against a whole number stored as, say, 6999.999999999999
+  // after multiplying by 100, which would otherwise be cut down to 69.99.
+  const truncated = Math.floor(percentage * 100 + 1e-9) / 100;
+  return `${truncated}%`;
 }
 
 // Retry: the same questions, in a new random order with newly shuffled options.

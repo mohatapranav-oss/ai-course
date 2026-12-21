@@ -130,6 +130,22 @@ export function startRevision(progress) {
   return { ...progress, mode: "revision", revisionIds, position: 0, flipped: false };
 }
 
+// Revises a chosen set of cards, such as those answered wrongly in a quiz: each is
+// marked "Needs revision", and a revision round starts with exactly these cards, in
+// the current deck order. Marks on all other cards are kept. Unknown ids are ignored.
+export function reviseCards(progress, cardIds) {
+  const wanted = new Set(cardIds);
+  const revisionIds = progress.order.filter((cardId) => wanted.has(cardId));
+  if (revisionIds.length === 0) {
+    return progress;
+  }
+  const marks = { ...progress.marks };
+  for (const cardId of revisionIds) {
+    marks[cardId] = "revision";
+  }
+  return { ...progress, marks, mode: "revision", revisionIds, position: 0, flipped: false };
+}
+
 // Back to the whole deck, staying on the same card if possible.
 export function showFullDeck(progress) {
   const currentId = getCurrentCardId(progress);

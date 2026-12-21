@@ -105,7 +105,7 @@ test("a correct answer and an incorrect answer are recorded and counted", () => 
   quiz = submitAnswer(quiz, wrong);
   assert.equal(getCurrentAnswer(quiz).isCorrect, false);
   assert.equal(getCurrentAnswer(quiz).selectedAnswer, second.options[wrong]);
-  assert.deepEqual(getScore(quiz), { total: 3, answered: 2, correct: 1, incorrect: 1, percentage: (1 / 3) * 100 });
+  assert.deepEqual(getScore(quiz), { total: 3, answered: 2, correct: 1, incorrect: 1, percentage: 100 / 3 });
 });
 
 test("a question cannot be answered twice", () => {
@@ -148,7 +148,7 @@ test("perfect score, zero score and completion", () => {
 
   const mixed = playWhole(createQuiz(bank, 7), (index) => index % 2 === 0);
   assert.equal(getScore(mixed).correct, 4);
-  assert.equal(formatPercentage(getScore(mixed).percentage), "57.1%");
+  assert.equal(formatPercentage(getScore(mixed).percentage), "57.14%");
 });
 
 test("a finished quiz accepts no more answers", () => {
@@ -167,9 +167,20 @@ test("the complete answer history is kept in order", () => {
 test("percentages", () => {
   assert.equal(formatPercentage(100), "100%");
   assert.equal(formatPercentage(0), "0%");
-  assert.equal(formatPercentage(200 / 3), "66.7%");
+  assert.equal(formatPercentage(200 / 3), "66.66%");
   assert.equal(formatPercentage(85), "85%");
-  assert.equal(formatPercentage(49.99), "50%");
+  assert.equal(formatPercentage(57.5), "57.5%");
+  // Never rounded up across a grade boundary:
+  assert.equal(formatPercentage(79.99), "79.99%");
+  assert.equal(formatPercentage(69.99), "69.99%");
+  assert.equal(formatPercentage(59.99), "59.99%");
+  assert.equal(formatPercentage(49.99), "49.99%");
+  assert.equal(formatPercentage(79.996), "79.99%");
+  assert.equal(formatPercentage(79.9999), "79.99%");
+  // Whole numbers stay whole, and exact boundaries are shown exactly.
+  assert.equal(formatPercentage(80), "80%");
+  assert.equal(formatPercentage(70), "70%");
+  assert.equal(formatPercentage(50), "50%");
 });
 
 test("retrying uses the same questions, newly shuffled, with a fresh score", () => {
