@@ -1,0 +1,198 @@
+# Feature 1: Expense Management
+
+Requirements: `../spec.md`. Working rules: `CLAUDE.md`.
+
+Durations are estimates of the student's working time, about 5¼ hours in total.
+
+**Every task is done when** its tests failed first, the full suite now passes,
+and the student can explain the code. Exceptions are noted in the task.
+
+## Progress
+
+| Done | Task | Owner | Minutes | Depends on |
+|---|---|---|---|---|
+| [ ] | 1.0 Project setup | AI-assisted | 15 | None |
+| [ ] | 1.1 Parse money | Student | 25 | 1.0 |
+| [ ] | 1.2 Format money | Student | 10 | 1.0 |
+| [ ] | 1.3 Parse dates | Student | 20 | 1.0 |
+| [ ] | 1.4 Categories and descriptions | Student | 15 | 1.0 |
+| [ ] | 1.5 Connection and schema | AI-assisted | 25 | 1.0 |
+| [ ] | 1.6 Insert and fetch | Student | 25 | 1.5 |
+| [ ] | 1.7 List expenses | Student | 15 | 1.6 |
+| [ ] | 1.8 Update and delete rows | Student | 25 | 1.6 |
+| [ ] | 1.9 Add an expense | Student | 20 | 1.1, 1.3, 1.4, 1.6 |
+| [ ] | 1.10 Edit and delete an expense | Student | 25 | 1.8, 1.9 |
+| [ ] | 1.11 Input helpers | AI-assisted | 25 | 1.4 |
+| [ ] | 1.12 Menu, add and view | AI-assisted | 25 | 1.2, 1.7, 1.9, 1.11 |
+| [ ] | 1.13 Edit and delete screens | Student | 25 | 1.10, 1.12 |
+| [ ] | 1.14 Persistence and review | Student, AI review | 20 | 1.13 |
+
+The student writes the validation, SQL and business rules. AI helps with setup,
+schema syntax and simulated keyboard input, where the tooling is unfamiliar.
+
+## Stage A: Setup and validation
+
+### 1.0 Project setup
+- **Objective:** get a working test environment.
+- **Files:** `requirements.txt`, `tests/`
+- **Functions:** none
+- **Tests first:** none
+- **Expected behaviour:** pytest runs from the virtual environment.
+- **Acceptance:** `python -m pytest` starts (it will report no tests yet), and
+  `git check-ignore expenses.db` confirms databases are ignored.
+- **Note:** get approval before installing pytest. Matplotlib can wait until
+  Feature 5.
+
+### 1.1 Parse money
+- **Objective:** convert typed AUD into exact cents.
+- **Files:** `validation.py`, `tests/test_validation.py`
+- **Functions:** `parse_amount_to_cents(text) -> int`
+- **Tests first:**
+  - Accept `19.99`, `12`, `12.5`, `$12.50`, surrounding spaces and exactly
+    `1000000`.
+  - Reject blank, `0`, `-5`, `1.999`, `abc`, `NaN`, `1e3`, `1_000`, `1,000`
+    and `1000000.01`.
+- **Expected behaviour:** `"19.99"` returns `1999`; invalid text raises
+  `ValueError`.
+- **Acceptance:** uses `Decimal` or safe string parsing, never floats, and
+  rounds nothing.
+
+### 1.2 Format money
+- **Objective:** display cents as dollars.
+- **Files:** `validation.py`, `tests/test_validation.py`
+- **Functions:** `format_cents(cents) -> str`
+- **Tests first:** `5`, `1250`, `100000`
+- **Expected behaviour:** `$0.05`, `$12.50`, `$1000.00`
+- **Acceptance:** always shows two decimal places and uses no floats.
+
+### 1.3 Parse dates
+- **Objective:** accept only real, non-future dates.
+- **Files:** `validation.py`, `tests/test_validation.py`
+- **Functions:** `parse_date(text, today) -> str`
+- **Tests first:**
+  - Accept today, a past date and a leap day.
+  - Reject tomorrow, `2026-02-30`, `2026-2-3` and `21/12/2026`.
+- **Expected behaviour:** returns `YYYY-MM-DD` or raises `ValueError`.
+- **Acceptance:** tests pass a fixed `today`, so they never depend on the real
+  date.
+
+### 1.4 Categories and descriptions
+- **Objective:** define the category list and tidy descriptions.
+- **Files:** `validation.py`, `tests/test_validation.py`
+- **Functions:** `CATEGORIES` (a constant), `validate_category(name) -> str`,
+  `clean_description(text) -> str | None`
+- **Tests first:** all nine categories pass; unknown and lowercase names fail;
+  blank descriptions become `None`; other descriptions lose surrounding spaces
+- **Expected behaviour:** only exact category names are accepted.
+- **Acceptance:** the list is defined only here, and all later tasks import it.
+
+## Stage B: Database
+
+All tests in this stage use an in-memory database, except in task 1.14.
+
+### 1.5 Connection and schema
+- **Objective:** create the `expenses` table.
+- **Files:** `database.py`, `tests/test_database.py`
+- **Functions:** `connect(path)`, `create_tables(connection)`
+- **Tests first:** the table exists; creating it twice is safe; text, decimal
+  and zero amounts are rejected; `21/12/2026` is rejected as a date
+- **Expected behaviour:** the database itself refuses malformed rows.
+- **Acceptance:** constraints match `../spec.md`, and the student can explain
+  each one.
+
+### 1.6 Insert and fetch
+- **Objective:** save and retrieve one expense.
+- **Files:** `database.py`, `tests/test_database.py`
+- **Functions:**
+  `insert_expense(connection, date, category, amount_cents, description) -> int`,
+  `get_expense(connection, expense_id)`
+- **Tests first:** saved values match; IDs differ; a missing ID returns `None`;
+  the description `'); DROP TABLE expenses;--` is stored as plain text
+- **Expected behaviour:** insert returns the new ID.
+- **Acceptance:** all values use `?` placeholders.
+- **Note:** begin with an explanation of `INSERT`, `SELECT` and placeholders.
+
+### 1.7 List expenses
+- **Objective:** retrieve every expense in order.
+- **Files:** `database.py`, `tests/test_database.py`
+- **Functions:** `list_expenses(connection)`
+- **Tests first:** empty table; mixed dates; two expenses on one date
+- **Expected behaviour:** newest date first, then highest ID.
+- **Acceptance:** SQL does the sorting.
+
+### 1.8 Update and delete rows
+- **Objective:** change or remove one expense.
+- **Files:** `database.py`, `tests/test_database.py`
+- **Functions:**
+  `update_expense(connection, expense_id, date, category, amount_cents, description) -> bool`,
+  `delete_expense(connection, expense_id) -> bool`
+- **Tests first:** the target changes; other rows do not; a missing ID returns
+  `False`
+- **Expected behaviour:** the result says whether a row was affected.
+- **Acceptance:** a test proves other rows are untouched.
+
+## Stage C: Expense rules
+
+### 1.9 Add an expense
+- **Objective:** join validation to storage.
+- **Files:** `expenses.py`, `tests/test_expenses.py`
+- **Functions:**
+  `add_expense(connection, date_text, category, amount_text, description, today) -> int`
+- **Tests first:** valid input is saved; each invalid field raises `ValueError`
+  and saves nothing
+- **Expected behaviour:** only fully valid expenses reach the database.
+- **Acceptance:** uses the shared validation functions and contains no SQL,
+  `input()` or `print()`.
+
+### 1.10 Edit and delete an expense
+- **Objective:** apply the same rules to changes.
+- **Files:** `expenses.py`, `tests/test_expenses.py`
+- **Functions:**
+  `edit_expense(connection, expense_id, date_text, category, amount_text, description, today) -> bool`,
+  `remove_expense(connection, expense_id) -> bool`
+- **Tests first:** valid edit; invalid edit, including an unknown category,
+  leaves the original intact; missing IDs return `False`
+- **Expected behaviour:** a failed edit changes nothing.
+- **Acceptance:** reuses the same validation functions as `add_expense`.
+
+## Stage D: Command line
+
+### 1.11 Input helpers
+- **Objective:** ask again after invalid input.
+- **Files:** `cli.py`, `tests/test_cli.py`
+- **Functions:** `prompt_until_valid(...)`, `choose_category()`,
+  `confirm(message) -> bool`
+- **Tests first:** simulate typing with pytest's `monkeypatch`: invalid then
+  valid input; category `0`, `10` and `abc`; yes and no
+- **Expected behaviour:** shows the error, then asks again.
+- **Acceptance:** category options come from `CATEGORIES`, and the student can
+  explain what `monkeypatch` does.
+
+### 1.12 Menu, add and view
+- **Objective:** produce the first usable version.
+- **Files:** `cli.py`, `main.py`, `tests/test_cli.py`
+- **Functions:** `run_menu(connection)`, `handle_add(connection)`,
+  `handle_view(connection)`, `main()`
+- **Tests first:** invalid choice; exit; empty list; add then view
+- **Expected behaviour:** the menu repeats until Exit.
+- **Acceptance:** shows only working options; the database path does not depend
+  on the folder the app is run from; Git ignores the new database.
+
+### 1.13 Edit and delete screens
+- **Objective:** complete the four operations.
+- **Files:** `cli.py`, `tests/test_cli.py`
+- **Functions:** `handle_edit(connection)`, `handle_delete(connection)`
+- **Tests first:** Enter keeps a value; `-` clears the description; declining
+  keeps the expense; confirming deletes it; invalid and missing IDs
+- **Expected behaviour:** shows the expense before changing it.
+- **Acceptance:** nothing is deleted without confirmation.
+
+### 1.14 Persistence and review
+- **Objective:** prove Feature 1 works end to end.
+- **Files:** `tests/test_database.py`
+- **Functions:** none
+- **Tests first:** save to a `tmp_path` database, close it, reopen it and find
+  the expense. This may pass immediately because it checks finished work.
+- **Expected behaviour:** expenses survive a restart.
+- **Acceptance:** a manual add, view, edit, delete and restart check succeeds
+  using made-up data, and review issues are resolved.

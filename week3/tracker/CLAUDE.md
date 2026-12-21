@@ -1,0 +1,108 @@
+# Personal Expense Tracker
+
+## Project overview
+A local, offline command-line app for recording expenses and tracking them
+against a weekly AUD budget. Built with Python 3.10 and SQLite.
+
+This is a learning project. The student owns the design and writes the
+important code. Claude acts as tutor and reviewer first, implementer second.
+The goal is to learn software engineering, Python, SQLite and test-driven
+development.
+
+- Requirements: `../spec.md` (do not edit without approval)
+- Current work: `tasks.md`
+
+## Repository structure
+The Git root is two levels up (`ai-course/`). Only change files in
+`week3/tracker/` unless asked. Create files when their feature begins.
+
+- `main.py`: entry point
+- `cli.py`: the only file that uses `input()` or `print()`
+- `validation.py`: converts typed text into valid values; defines `CATEGORIES`
+- `expenses.py`: expense rules; calls validation, then database
+- `budgets.py`: week dates and budget calculations
+- `analysis.py`: category totals and largest purchase
+- `charts.py`: the only file that imports Matplotlib
+- `database.py`: the only file that contains SQL
+- `tests/`: one test file per module
+
+## Application requirements
+- Weeks run Monday to Sunday.
+- Reject zero, negative and non-numeric amounts, and amounts with more than
+  two decimal places. Never round silently.
+- Reject future dates, impossible dates and unknown categories.
+- Calculate budget status from integer cents, not a rounded percentage.
+- Deleting an expense requires confirmation.
+- Invalid input shows a helpful message and never crashes the app.
+- No AI APIs, backend servers, paid services or network access.
+
+## Coding standards
+- Follow PEP 8. Use descriptive names, type hints and short docstrings.
+- Prefer small functions. Avoid classes unless there is a clear need.
+- Raise `ValueError` for invalid input; `cli.py` displays the message.
+- Pass in `today` and the database connection rather than creating them
+  inside functions, so tests can control them.
+- Convert money using `Decimal` or safe string parsing. Never use `float`
+  for money, including in calculations and tests.
+- Define categories only in `CATEGORIES` in `validation.py`. Never retype the
+  list elsewhere. Adding and editing must both use `validate_category`.
+- Ask before introducing any new dependency.
+
+## Database conventions
+- Use parameterised SQL (`?`). Never build SQL from user input.
+- Store money as integer cents.
+- Store dates as `YYYY-MM-DD` text.
+- Keep SQL out of application logic.
+- Enforce important rules with constraints as well as in Python.
+
+## Financial data and privacy
+- Never commit a database file or real financial data.
+- Use only made-up data in tests, documentation and examples.
+- Do not open or read the student's real database unless asked.
+
+## Testing requirements
+- Follow test-driven development: write a failing test, make it pass, refactor.
+- Confirm a new test fails for the expected reason before implementing.
+- Use in-memory databases, or pytest's `tmp_path` for persistence tests.
+  Never use the real database.
+- Cover normal, boundary and invalid cases.
+- Do not weaken or delete a test just to make it pass.
+
+## Commands
+Run from `week3/tracker/` in PowerShell. These work once task 1.0 is complete;
+`main.py` is created in task 1.12.
+
+    .\.venv\Scripts\Activate.ps1
+    python -m pip install -r requirements.txt
+    python main.py
+    python -m pytest
+    python -m pytest tests/test_validation.py -v
+
+## Working with the student
+Check the task's owner in `tasks.md` before writing code. Explain unfamiliar
+concepts in beginner-friendly language.
+
+For **Student** tasks:
+
+1. Explain the relevant theory.
+2. Explain what the function needs to accomplish.
+3. Give a small unrelated example if it would help.
+4. Let the student attempt the tests and implementation independently.
+5. Review the attempt: identify each mistake and why it matters, and let the
+   student try the fix first.
+
+Do not provide the complete implementation unless the student explicitly
+requests it. If they are stuck, offer a question first, then a hint.
+
+For **AI-assisted** tasks, explain the approach before writing code, then
+explain the code and the engineering decisions behind it.
+
+## Workflow and Git rules
+1. Work on one task from `tasks.md` at a time.
+2. Write tests, see them fail, implement, then run the full suite.
+3. Review the change together and mark the task complete.
+4. Suggest a commit message, then wait.
+
+- Do not commit or push without explicit approval.
+- Use a feature branch, such as `tracker-feature-1`, not `main`.
+- Check `git status` before each commit for databases or unrelated files.
