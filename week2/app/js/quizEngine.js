@@ -5,7 +5,7 @@
 // to test, and means a quiz can be saved and restored as it is.
 //
 // quiz = {
-//   mode: "standard",                 (Milestone 7 adds "unlimited")
+//   mode: "standard" | "unlimited",   (unlimited: see unlimitedMode.js)
 //   status: "active" | "complete" | "abandoned",
 //   questions: [ { id, cardId, category, question, options: [4 strings],
 //                  correctIndex, sourceText, startPage, endPage } ],   in quiz order
@@ -14,6 +14,7 @@
 //                selectedAnswer, correctAnswer, isCorrect } ],      in answer order
 //   attempt: 1,                       goes up by one on each retry
 //   startedAt, finishedAt,            times in milliseconds (finishedAt is null until the end)
+//   highScoreAtStart,                 unlimited quizzes only
 // }
 //
 // The answers list is the "answer history". It is kept whole when the quiz ends,
@@ -74,7 +75,11 @@ export function isLastQuestion(quiz) {
 // active, the option does not exist, or the question was already answered, so a
 // question can never be answered twice (not even by clicking twice quickly, or by
 // refreshing the page, because the saved quiz already contains the answer).
-export function submitAnswer(quiz, selectedIndex) {
+//
+// In Unlimited Mode the quiz is complete at once after a wrong answer, or after the
+// last question. Ending it here, rather than when the user moves on, means the end
+// is saved together with the answer.
+export function submitAnswer(quiz, selectedIndex, now = Date.now()) {
   const question = getCurrentQuestion(quiz);
   if (quiz.status !== "active" || !question || getCurrentAnswer(quiz)) {
     return quiz;
@@ -91,7 +96,11 @@ export function submitAnswer(quiz, selectedIndex) {
     correctAnswer: question.options[question.correctIndex],
     isCorrect: selectedIndex === question.correctIndex,
   };
-  return { ...quiz, answers: [...quiz.answers, answer] };
+  const answered = { ...quiz, answers: [...quiz.answers, answer] };
+  if (quiz.mode === "unlimited" && (!answer.isCorrect || isLastQuestion(quiz))) {
+    return { ...answered, status: "complete", finishedAt: now };
+  }
+  return answered;
 }
 
 // Moves on after an answer. After the last question, the quiz is complete.
@@ -161,7 +170,7 @@ export function abandonQuiz(quiz, now = Date.now()) {
 // quiz is thrown away: a damaged quiz could otherwise let a question be answered
 // again, or show answers that do not belong to its questions.
 export function isValidQuiz(quiz, flashcards) {
-  if (quiz === null || typeof quiz !== "object" || quiz.mode !== "standard" || !quizStatuses.includes(quiz.status)) {
+  if (quiz === null || typeof quiz !== "object" || !["standard", "unlimited"].includes(quiz.mode) || !quizStatuses.includes(quiz.status)) {
     return false;
   }
   const { questions, answers, position } = quiz;
@@ -203,12 +212,32 @@ export function isValidQuiz(quiz, flashcards) {
   if (!Number.isFinite(quiz.startedAt) || !(quiz.finishedAt === null || Number.isFinite(quiz.finishedAt))) {
     return false;
   }
+  if (quiz.mode === "unlimited") {
+    return isValidUnlimitedState(quiz);
+  }
   if (quiz.status === "complete") {
     return answers.length === questions.length && position === questions.length - 1;
   }
   // While active, the current question is either the next to answer, or the one
   // just answered (waiting for "Next").
   return position >= 0 && position < questions.length && (answers.length === position || answers.length === position + 1);
+}
+
+// An unlimited quiz ends at the first wrong answer or after the last question, and at
+// no other time. So a wrong answer can only be the last one, in a finished quiz.
+function isValidUnlimitedState({ status, questions, answers, position, highScoreAtStart }) {
+  if (!Number.isInteger(highScoreAtStart) || highScoreAtStart < 0) {
+    return false;
+  }
+  const firstWrong = answers.findIndex((answer) => !answer.isCorrect);
+  const hasEnded = firstWrong !== -1 || answers.length === questions.length;
+  if (firstWrong !== -1 && firstWrong !== answers.length - 1) {
+    return false;
+  }
+  if (hasEnded) {
+    return status === "complete" && position === answers.length - 1;
+  }
+  return status === "active" && position >= 0 && (answers.length === position || answers.length === position + 1);
 }
 
 function isValidQuestion(question, cardIds) {

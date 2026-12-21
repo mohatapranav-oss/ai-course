@@ -5,13 +5,17 @@
 // at once), then redraws the screen from the session.
 
 import { askToConfirm } from "../confirmDialog.js";
+import { getTopicFingerprint } from "../deckQuestions.js";
+import { canSaveHighScores, getHighScore, recordStreak } from "../highScores.js";
 import { abandonQuiz, getCurrentAnswer, getCurrentQuestion, getScore, goToNextQuestion, isLastQuestion, submitAnswer } from "../quizEngine.js";
 import { getSession, isSessionSaved, updateQuiz } from "../studySession.js";
+import { getRemainingCount, getStreak, hasBeatenHighScore, isUnlimited } from "../unlimitedMode.js";
 import { describePages } from "./flashcardPreview.js";
 
 const $ = (selector) => document.querySelector(selector);
 
 const quizSection = $('[data-screen="quiz"]');
+const heading = $("#quiz-heading");
 const quitButton = $("#quit-quiz-button");
 const quizEmpty = $("#quiz-empty");
 const emptyTitle = $("#quiz-empty-title");
@@ -19,6 +23,12 @@ const emptyMessage = $("#quiz-empty-message");
 const emptyLink = $("#quiz-empty-link");
 const quizArea = $("#quiz-area");
 const storageNote = $("#quiz-storage-note");
+const unlimitedStatus = $("#unlimited-status");
+const streakText = $("#unlimited-streak");
+const highScoreText = $("#unlimited-high-score");
+const remainingText = $("#unlimited-remaining");
+const scoreNote = $("#quiz-score-note");
+const standardStatus = $("#standard-status");
 const positionText = $("#quiz-position");
 const correctCount = $("#quiz-correct-count");
 const incorrectCount = $("#quiz-incorrect-count");
@@ -30,6 +40,7 @@ const hint = $("#quiz-hint");
 const feedback = $("#quiz-feedback");
 const feedbackTitle = $("#quiz-feedback-title");
 const feedbackAnswer = $("#quiz-feedback-answer");
+const highScoreMessage = $("#quiz-high-score-message");
 const sourceDrawer = $("#quiz-source");
 const sourceSummary = $("#quiz-source-summary");
 const sourceText = $("#quiz-source-text");
@@ -75,13 +86,18 @@ function selectOption(index) {
 }
 
 function submit() {
-  const { quiz } = getSession();
+  const { quiz, flashcards } = getSession();
   if (!quiz || selectedIndex === null) {
     return;
   }
   // submitAnswer() ignores a second answer to the same question, so a double
   // click cannot record two answers.
-  updateQuiz(submitAnswer(quiz, selectedIndex));
+  const answered = submitAnswer(quiz, selectedIndex);
+  updateQuiz(answered);
+  if (isUnlimited(answered)) {
+    // Saved straight away, not at the end, so closing the page cannot lose it.
+    recordStreak(getTopicFingerprint(flashcards), getStreak(answered), answered.questions.length);
+  }
   render();
   // Move keyboard focus to the next step; the feedback is read out by screen readers.
   nextButton.focus();
@@ -109,7 +125,9 @@ async function confirmQuit() {
   }
   const confirmed = await askToConfirm({
     title: "Quit this quiz?",
-    message: "Your answers so far will not be kept, and this quiz will not appear in your results.",
+    message: isUnlimited(quiz)
+      ? `Your current streak of ${getStreak(quiz)} will end, and this quiz will not appear in your results. Your personal high score is kept.`
+      : "Your answers so far will not be kept, and this quiz will not appear in your results.",
     acceptLabel: "Quit quiz",
     cancelLabel: "Keep going",
   });
@@ -159,14 +177,16 @@ function render() {
     );
     return;
   }
-  if (quiz.status === "complete") {
+  // An unlimited quiz is complete as soon as its last answer is submitted. That
+  // question stays on the screen, locked, so its feedback can be read.
+  if (quiz.status === "complete" && !isUnlimited(quiz)) {
     showEmpty("Quiz finished", "You have answered every question in this quiz.", { href: "#results", text: "See your results" });
     return;
   }
 
   quizEmpty.hidden = true;
   quizArea.hidden = false;
-  quitButton.hidden = false;
+  quitButton.hidden = quiz.status !== "active";
   storageNote.hidden = isSessionSaved();
 
   const question = getCurrentQuestion(quiz);
@@ -181,6 +201,7 @@ function render() {
     sourceDrawer.open = false;
   }
 
+  renderUnlimitedStatus(quiz, flashcards);
   positionText.textContent = `Question ${quiz.position + 1} of ${score.total}`;
   progressBar.max = score.total;
   progressBar.value = score.answered;
@@ -219,13 +240,35 @@ function render() {
       : `The correct answer is: ${answer.correctAnswer}`;
     sourceSummary.textContent = `Source text (${describePages(question)})`;
     sourceText.textContent = question.sourceText;
-    nextButton.textContent = isLastQuestion(quiz) ? "See results" : "Next question";
+    nextButton.textContent = isLastQuestion(quiz) || quiz.status === "complete" ? "See results" : "Next question";
+    renderHighScoreMessage(quiz, answer);
   }
 
   // A button that has just become disabled loses keyboard focus; keep it on the screen.
   if (document.activeElement?.disabled) {
     nextButton.focus();
   }
+}
+
+// The heading and the streak, high score and questions left.
+function renderUnlimitedStatus(quiz, flashcards) {
+  const unlimited = isUnlimited(quiz);
+  heading.textContent = unlimited ? "Unlimited Mode" : "Quiz";
+  unlimitedStatus.hidden = !unlimited;
+  standardStatus.hidden = unlimited;
+  scoreNote.hidden = !unlimited || canSaveHighScores();
+  if (unlimited) {
+    streakText.textContent = getStreak(quiz);
+    highScoreText.textContent = getHighScore(getTopicFingerprint(flashcards));
+    remainingText.textContent = getRemainingCount(quiz);
+  }
+}
+
+// Shown after each correct answer that takes the streak past the old high score.
+function renderHighScoreMessage(quiz, answer) {
+  const isNewHighScore = isUnlimited(quiz) && answer.isCorrect && hasBeatenHighScore(quiz);
+  highScoreMessage.hidden = !isNewHighScore;
+  highScoreMessage.textContent = isNewHighScore ? `★ New personal high score: ${getStreak(quiz)}` : "";
 }
 
 function buildOptions(question) {
@@ -254,9 +297,10 @@ function buildOptions(question) {
 function showEmpty(title, message, link) {
   drawnQuestionKey = null;
   selectedIndex = null;
+  heading.textContent = "Quiz";
   // Remove the previous quiz's text, even though it is hidden.
   optionList.replaceChildren();
-  for (const element of [questionText, feedbackTitle, feedbackAnswer, sourceText]) {
+  for (const element of [questionText, feedbackTitle, feedbackAnswer, highScoreMessage, sourceText]) {
     element.textContent = "";
   }
   quizArea.hidden = true;

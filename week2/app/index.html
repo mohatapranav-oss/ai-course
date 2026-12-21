@@ -288,6 +288,22 @@
              It is handled in JavaScript and never sent anywhere. -->
         <form class="card" id="setup-form" novalidate>
           <fieldset class="length-choices">
+            <legend>Mode</legend>
+            <div class="choice-grid choice-grid-wide">
+              <label class="choice">
+                <input type="radio" name="quiz-mode" value="standard" checked>
+                <span class="choice-label">Standard quiz</span>
+                <span class="choice-note">Choose a length and get a grade</span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="quiz-mode" value="unlimited">
+                <span class="choice-label">Unlimited Mode</span>
+                <span class="choice-note">Build a streak until your first mistake</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="length-choices" id="length-choices">
             <legend>How many questions?</legend>
             <div class="choice-grid" id="length-choice-grid">
               <!-- quizSetupScreen.js adds 10, 20, 30 and 50 here. -->
@@ -303,20 +319,12 @@
             </div>
           </fieldset>
 
-          <fieldset class="length-choices">
-            <legend>Mode</legend>
-            <div class="choice-grid choice-grid-wide">
-              <label class="choice">
-                <input type="radio" name="quiz-mode" value="standard" checked>
-                <span class="choice-label">Standard quiz</span>
-              </label>
-              <label class="choice choice-disabled">
-                <input type="radio" name="quiz-mode" value="unlimited" disabled aria-describedby="unlimited-note">
-                <span class="choice-label">Unlimited mode</span>
-                <span class="soon-tag" id="unlimited-note">Coming soon</span>
-              </label>
-            </div>
-          </fieldset>
+          <!-- Shown instead of the length choices when Unlimited Mode is chosen. -->
+          <div class="unlimited-info" id="unlimited-info" hidden>
+            <p>Personal high score for this topic: <strong id="setup-high-score"></strong></p>
+            <p class="note" id="setup-unlimited-rules"></p>
+            <p class="notice" id="setup-score-note" hidden>This browser is not letting FlashQuiz save high scores, so a new high score will be lost when you close or refresh the page.</p>
+          </div>
 
           <p class="notice" id="setup-limit-message" role="status" hidden></p>
           <div class="button-row">
@@ -346,7 +354,15 @@
       <div id="quiz-area" hidden>
         <p class="notice" id="quiz-storage-note" hidden>This browser is not letting FlashQuiz save your quiz, so refreshing the page will lose it. Everything else works normally.</p>
 
-        <div class="quiz-status">
+        <!-- Unlimited Mode shows its streak here, in place of the standard score. -->
+        <dl class="streak-stats" id="unlimited-status" hidden>
+          <div class="streak-current"><dt>Current streak</dt><dd id="unlimited-streak"></dd></div>
+          <div><dt>Personal high score</dt><dd id="unlimited-high-score"></dd></div>
+          <div><dt>Questions left</dt><dd id="unlimited-remaining"></dd></div>
+        </dl>
+        <p class="notice" id="quiz-score-note" hidden>This browser is not letting FlashQuiz save high scores, so a new high score will be lost when you close or refresh the page.</p>
+
+        <div class="quiz-status" id="standard-status">
           <p class="study-position" id="quiz-position"></p>
           <ul class="mark-counts" aria-label="Score so far">
             <li class="mark-count mark-understood">Correct <strong id="quiz-correct-count">0</strong></li>
@@ -370,6 +386,7 @@
             <div class="quiz-feedback" id="quiz-feedback" hidden>
               <p class="quiz-feedback-title" id="quiz-feedback-title"></p>
               <p id="quiz-feedback-answer"></p>
+              <p class="high-score-message" id="quiz-high-score-message" hidden></p>
             </div>
           </div>
           <details class="source-drawer quiz-source" id="quiz-source" hidden>
@@ -452,6 +469,35 @@
           </div>
           <p class="note" id="review-empty" hidden></p>
           <ol class="review-list" id="review-list" aria-labelledby="review-heading"></ol>
+        </div>
+      </div>
+
+      <!-- Unlimited Mode has a streak instead of a grade, so it has its own results. -->
+      <div id="unlimited-results" hidden>
+        <!-- data-outcome is "mastered" or "ended". -->
+        <div class="card unlimited-card" id="unlimited-card">
+          <p class="unlimited-label">Unlimited Mode</p>
+          <h2 class="unlimited-title" id="unlimited-title"></h2>
+          <p class="unlimited-text" id="unlimited-text"></p>
+          <p class="high-score-message" id="unlimited-score-message"></p>
+          <dl class="results-stats">
+            <div id="unlimited-mastered-stat"><dt>Total questions mastered</dt><dd id="unlimited-mastered"></dd></div>
+            <div><dt>Final streak</dt><dd id="unlimited-final-streak"></dd></div>
+            <div><dt>Personal high score</dt><dd id="unlimited-best"></dd></div>
+            <div id="unlimited-left-stat"><dt>Questions not reached</dt><dd id="unlimited-left"></dd></div>
+          </dl>
+          <p class="notice" id="unlimited-score-note" hidden>This browser is not letting FlashQuiz save high scores, so this one will be lost when you close or refresh the page.</p>
+          <div class="button-row results-actions">
+            <button class="button" id="retry-unlimited-button" type="button">Retry Unlimited Mode</button>
+            <button class="button button-secondary" id="revise-missed-button" type="button">Revise this flashcard</button>
+            <button class="button button-secondary" id="unlimited-study-button" type="button">Study all flashcards</button>
+            <button class="button button-secondary" id="standard-quiz-button" type="button">Set up a standard quiz</button>
+            <a class="button button-secondary" href="#home">Home</a>
+          </div>
+        </div>
+        <div class="card review-card" id="missed-card">
+          <h2>The question you missed</h2>
+          <div id="missed-question"></div>
         </div>
       </div>
     </section>

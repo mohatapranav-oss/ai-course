@@ -7,6 +7,7 @@ import { createQuiz, getCurrentAnswer, getCurrentQuestion, goToNextQuestion, sub
 import { useStorageForTesting } from "../js/savedSession.js";
 import { createSampleFlashcards, sampleDocument } from "../js/sampleDeck.js";
 import { goToNext, markCard, shuffleCards, startRevision } from "../js/studyProgress.js";
+import { createUnlimitedQuiz, getStreak } from "../js/unlimitedMode.js";
 import {
   clearSession,
   getSession,
@@ -102,7 +103,7 @@ test("generating again resets study progress", () => {
   assert.equal(getSession().hasProgress, false);
 });
 
-test("clearing a session never touches localStorage, where high scores will live", (t) => {
+test("clearing a session never touches localStorage, where high scores live", (t) => {
   const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
   // This stand-in fails the test if anything tries to use localStorage.
   const guard = new Proxy({}, { get: () => assert.fail("localStorage was used") });
@@ -367,4 +368,48 @@ test("with storage unavailable, a quiz still works in memory", () => {
   updateQuiz(quiz);
   assert.equal(isSessionSaved(), false);
   assert.equal(getSession().quiz.answers.length, 1);
+});
+
+// ---------- Unlimited Mode ----------
+
+function playUnlimited(correctAnswers) {
+  startSession(sampleDocument);
+  setFlashcards(createSampleFlashcards());
+  updateQuiz(createUnlimitedQuiz(createQuestionBank(getSession().flashcards).questions, 0));
+  for (let index = 0; index < correctAnswers; index++) {
+    const { quiz } = getSession();
+    updateQuiz(goToNextQuestion(submitAnswer(quiz, getCurrentQuestion(quiz).correctIndex)));
+  }
+}
+
+test("a refresh during an unlimited quiz keeps the order, streak and answers", () => {
+  playUnlimited(3);
+  const before = structuredClone(getSession().quiz);
+  assert.ok(restoreSavedSession());
+  assert.deepEqual(getSession().quiz, before);
+  assert.equal(getStreak(getSession().quiz), 3);
+});
+
+test("a refresh cannot undo the wrong answer that ended an unlimited quiz", () => {
+  playUnlimited(2);
+  const { quiz } = getSession();
+  updateQuiz(submitAnswer(quiz, (getCurrentQuestion(quiz).correctIndex + 1) % 4));
+  assert.ok(restoreSavedSession());
+  assert.equal(getSession().quiz.status, "complete");
+  assert.equal(submitAnswer(getSession().quiz, 0), getSession().quiz);
+});
+
+test("abandoning, removing, replacing or regenerating clears an unlimited quiz", () => {
+  const actions = {
+    abandon: () => updateQuiz(abandonQuiz(getSession().quiz)),
+    remove: () => clearSession(),
+    replace: () => startSession(secondDocument),
+    regenerate: () => setFlashcards(cards),
+  };
+  for (const [name, action] of Object.entries(actions)) {
+    playUnlimited(2);
+    action();
+    assert.equal(getSession().quiz, null, name);
+    assert.equal(storage.entries.has("flashquiz.v1.quiz"), false, name);
+  }
 });

@@ -3,7 +3,7 @@
 //
 // sessionStorage belongs to one browser tab. It is kept on this device only, and is
 // deleted when the tab is closed. Nothing here is sent anywhere.
-// localStorage, which lasts after the tab closes, is reserved for high scores.
+// localStorage, which lasts after the tab closes, is only used by highScores.js.
 //
 // What is saved:
 //   - document details: title, file name, page count, and whether it is the sample
