@@ -40,6 +40,72 @@ When editing an expense:
 - Entering `-` clears the description.
 - An invalid edit leaves the original expense unchanged.
 
+#### Find and Manage Expenses
+
+Expenses are viewed, edited and deleted through one central
+"Find and Manage Expenses" screen, so a database holding
+years of expenses never has to be listed in full.
+
+Search options:
+
+1. Search by exact date (pressing Enter means today).
+2. Search by date range (either end may be left open; both
+   ends are included; the end may be after today).
+3. Advanced search.
+4. Browse all expenses.
+0. Return to the main menu.
+
+Advanced search asks one optional question for each of:
+transaction ID, exact date, start and end of a date range,
+recent period (today, or the last 7, 30 or 90 days, each
+including today), month and year (YYYY-MM), category, exact
+amount, minimum and maximum amounts, and words in the
+description. Pressing Enter without typing anything skips a
+question. Typing 0 cancels the search. Every answer given must
+match (AND). Description searches find part of a word and
+ignore capital letters in English text. An end date before the
+start date, or a maximum below the minimum, is explained and
+the questions are asked again with the other answers kept.
+
+Search results show the search used, the number of matching
+expenses and, for each expense, its ID, date, category, amount
+and description. They are sorted newest date first, then
+highest ID, and shown 20 per page.
+
+Options under the results (only those that apply are shown):
+
+1. Show the next page.
+2. Show the previous page.
+3. View full details of an expense.
+4. Edit an expense.
+5. Delete an expense.
+6. Add an expense on the same date as the results.
+7. Refine this search: each earlier answer is shown; pressing
+   Enter keeps it and typing a hyphen (-) removes it.
+8. Start a new search.
+0. Return to the main menu.
+
+Choosing an expense asks for an ID from the results; other IDs
+are refused, and 0 cancels. Edit and delete follow the rules
+above for editing and deleting.
+
+When adding an expense on the same date:
+
+- If every result is on one date, that date is offered as the
+  default. The user may accept it or type another date.
+- If results span several dates, no date is assumed. The user
+  types the ID of a result whose date should be used (and may
+  then accept or change that date) or types a date.
+
+After an add, edit or delete, the results are read again from
+the database with the same search and, where it still exists,
+the same page. If the last page becomes empty, the previous
+page is shown. The user is told when an added or edited expense
+does not match the search and so is not shown.
+
+Filtering, sorting and paging are done by SQLite using one
+shared, parameterised search query.
+
 ### Feature 2: Expense Categorisation
 
 Allow users to assign expenses to the following categories:
@@ -179,6 +245,18 @@ Design decisions:
 - SQLite may reuse the ID of a deleted expense. This is
   acceptable because no other table refers to expense IDs.
 
+Indexes:
+
+- `idx_expenses_date` on `date`: date searches, and
+  newest-first browsing without sorting the whole table.
+- `idx_expenses_category_date` on `(category, date)`:
+  category searches, already in date order.
+
+Both are created with `CREATE INDEX IF NOT EXISTS`, so they
+are added to an existing database without changing its data.
+Amount and description searches read every row. This is
+fast enough for this application (see tasks.md, task 1.15).
+
 ### Table 2: weekly_budgets
 
 Columns:
@@ -232,9 +310,10 @@ Version 1 will use a command-line interface.
 Proposed main menu:
 
 1. Add expense
-2. View expenses
-3. Edit expense
-4. Delete expense
+2. Find and manage expenses (search, view, edit, delete
+   and add)
+3. Edit expense (choose by date, then ID)
+4. Delete expense (choose by date, then ID)
 5. Set or update weekly budget
 6. View weekly budget summary
 7. View largest non-grocery purchase

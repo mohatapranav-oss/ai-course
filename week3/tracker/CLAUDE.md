@@ -20,6 +20,7 @@ The Git root is two levels up (`ai-course/`). Only change files in
 - `cli.py`: the only file that uses `input()` or `print()`
 - `validation.py`: converts typed text into valid values; defines `CATEGORIES`
 - `expenses.py`: expense rules; calls validation, then database
+- `search.py`: search criteria, result pages and matching (no SQL)
 - `budgets.py`: week dates and budget calculations
 - `analysis.py`: category totals and largest purchase
 - `charts.py`: the only file that imports Matplotlib
@@ -35,6 +36,28 @@ The Git root is two levels up (`ai-course/`). Only change files in
 - Deleting an expense requires confirmation.
 - Invalid input shows a helpful message and never crashes the app.
 - No AI APIs, backend servers, paid services or network access.
+
+## User experience
+Assume the user has no programming or database knowledge.
+
+- Use clear, complete instructions. Avoid shorthand such as "Enter keeps"
+  or "- clears".
+- Explain every special input in full words before the question that
+  accepts it, for example "Press Enter without typing anything to keep the
+  current value" or "Type a hyphen (-) to remove the existing description".
+- Never require the user to remember an ID. Show the choices first.
+- Let the user cancel any selection by typing 0, and say so before asking.
+- Show the current values before asking for changes.
+- Before deleting, show the expense, warn that deletion is permanent, and
+  let the user cancel without changing anything.
+- Find expenses through Find and Manage Expenses (or by date, then ID).
+  Never display or load every expense: the database may hold years of data.
+  Show at most 20 results per page.
+- Every optional question says "Press Enter without typing anything to skip
+  this question". When earlier answers are kept, say how to keep one
+  (Enter) and how to remove one (a hyphen).
+- After a change made from search results, return to the same results,
+  refreshed, and say if the changed expense no longer matches.
 
 ## Coding standards
 - Follow PEP 8. Use descriptive names, type hints and short docstrings.
@@ -53,6 +76,11 @@ The Git root is two levels up (`ai-course/`). Only change files in
 - Store money as integer cents.
 - Store dates as `YYYY-MM-DD` text.
 - Keep SQL out of application logic.
+- Keep one search implementation: `search.py` turns what the user asked for
+  into an `ExpenseFilter`, and `database.search_expenses` and
+  `count_expenses` filter, sort and page in SQLite. Other listings reuse it.
+  Build WHERE clauses only from fixed SQL pieces, with values as `?`.
+- Add indexes with `CREATE INDEX IF NOT EXISTS`, never by rebuilding a table.
 - Enforce important rules with constraints as well as in Python.
 
 ## Financial data and privacy

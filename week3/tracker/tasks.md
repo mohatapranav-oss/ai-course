@@ -11,21 +11,28 @@ and the student can explain the code. Exceptions are noted in the task.
 
 | Done | Task | Owner | Minutes | Depends on |
 |---|---|---|---|---|
-| [ ] | 1.0 Project setup | AI-assisted | 15 | None |
-| [ ] | 1.1 Parse money | Student | 25 | 1.0 |
-| [ ] | 1.2 Format money | Student | 10 | 1.0 |
-| [ ] | 1.3 Parse dates | Student | 20 | 1.0 |
-| [ ] | 1.4 Categories and descriptions | Student | 15 | 1.0 |
-| [ ] | 1.5 Connection and schema | AI-assisted | 25 | 1.0 |
-| [ ] | 1.6 Insert and fetch | Student | 25 | 1.5 |
-| [ ] | 1.7 List expenses | Student | 15 | 1.6 |
-| [ ] | 1.8 Update and delete rows | Student | 25 | 1.6 |
-| [ ] | 1.9 Add an expense | Student | 20 | 1.1, 1.3, 1.4, 1.6 |
-| [ ] | 1.10 Edit and delete an expense | Student | 25 | 1.8, 1.9 |
-| [ ] | 1.11 Input helpers | AI-assisted | 25 | 1.4 |
-| [ ] | 1.12 Menu, add and view | AI-assisted | 25 | 1.2, 1.7, 1.9, 1.11 |
-| [ ] | 1.13 Edit and delete screens | Student | 25 | 1.10, 1.12 |
-| [ ] | 1.14 Persistence and review | Student, AI review | 20 | 1.13 |
+| [x] | 1.0 Project setup | AI-assisted | 15 | None |
+| [x] | 1.1 Parse money | Student | 25 | 1.0 |
+| [x] | 1.2 Format money | Student | 10 | 1.0 |
+| [x] | 1.3 Parse dates | Student | 20 | 1.0 |
+| [x] | 1.4 Categories and descriptions | Student | 15 | 1.0 |
+| [x] | 1.5 Connection and schema | AI-assisted | 25 | 1.0 |
+| [x] | 1.6 Insert and fetch | Student | 25 | 1.5 |
+| [x] | 1.7 List expenses | Student | 15 | 1.6 |
+| [x] | 1.8 Update and delete rows | Student | 25 | 1.6 |
+| [x] | 1.9 Add an expense | Student | 20 | 1.1, 1.3, 1.4, 1.6 |
+| [x] | 1.10 Edit and delete an expense | Student | 25 | 1.8, 1.9 |
+| [x] | 1.11 Input helpers | AI-assisted | 25 | 1.4 |
+| [x] | 1.12 Menu, add and view | AI-assisted | 25 | 1.2, 1.7, 1.9, 1.11 |
+| [x] | 1.13 Edit and delete screens | Student | 25 | 1.10, 1.12 |
+| [x] | 1.14 Persistence and review | Student, AI review | 20 | 1.13 |
+| [x] | 1.15 Find and Manage Expenses | AI-implemented, student reviewed | 45 (review) | 1.14 |
+
+**Status (2026-12-22):** Feature 1 is complete. Every task above was
+implemented test-first, the full suite passes (406 tests), and the student
+manually tested and approved it, including Find and Manage Expenses. For
+this coursework the student asked Claude to write the tests and
+implementation, including tasks originally assigned to the student.
 
 The student writes the validation, SQL and business rules. AI helps with setup,
 schema syntax and simulated keyboard input, where the tooling is unfamiliar.
@@ -196,3 +203,46 @@ All tests in this stage use an in-memory database, except in task 1.14.
 - **Expected behaviour:** expenses survive a restart.
 - **Acceptance:** a manual add, view, edit, delete and restart check succeeds
   using made-up data, and review issues are resolved.
+
+**Usability revision (after manual testing):** edit, delete and view choose
+an expense by date first (Enter means today, 0 cancels), then by an ID from
+that date's list. Instructions use full sentences. A date index was added.
+`handle_view`, `handle_edit` and `handle_delete` now take `today`.
+
+## Stage E: Find and Manage Expenses
+
+### 1.15 Find and Manage Expenses
+- **Objective:** one central place to search, page through and manage
+  expenses, which stays fast with years of data.
+- **Owner:** implemented by AI at the student's request for this coursework;
+  the student reviews it and must be able to explain it.
+- **Files:** `validation.py`, `database.py`, `search.py` (new), `cli.py`,
+  and the matching test files, including `tests/test_search.py` (new)
+- **Functions:**
+  - `validation.py`: `parse_calendar_date`, `parse_month`,
+    `parse_recent_period`, `RECENT_PERIODS`
+  - `database.py`: `ExpenseFilter`, `search_expenses`, `count_expenses`,
+    `list_matching_dates`, and a `(category, date)` index.
+    `list_expenses` and `list_expenses_on_date` now reuse `search_expenses`.
+  - `search.py`: `SearchCriteria`, `ResultsPage`, `PAGE_SIZE`,
+    `check_criteria`, `describe_criteria`, `get_page`, `matches`,
+    `result_dates`
+  - `cli.py`: `handle_find_and_manage`, plus private helpers. The add, edit
+    and delete steps were split out of `handle_add`, `handle_edit` and
+    `handle_delete` so the menu screens and search results share them.
+- **Tests first:** every criterion alone and combined; exact-date search
+  matches `list_expenses_on_date`; pagination, including an emptied last
+  page; empty results; view, edit and delete from results; adding on one
+  date and across several dates; refresh after changes; expenses that no
+  longer match; cancelling and invalid input; restarting the app; 10,000
+  synthetic expenses.
+- **Expected behaviour:** see `../spec.md`, Feature 1, "Find and Manage
+  Expenses". Main menu option 2 now opens it.
+- **Acceptance:** SQLite does all filtering, sorting and paging; at most 20
+  results are shown at once; the student can explain `ExpenseFilter`,
+  `_where_clause`, `get_page` and the refresh after each change.
+- **Measured (file database, median of 15 runs):** with 10,000 expenses
+  every search took under 7 ms; an edit, add or delete followed by a
+  refresh took 12 to 16 ms. With 100,000, searches that use an index took
+  under 3 ms; amount and description searches read every row and took
+  28 to 106 ms.
