@@ -14,7 +14,7 @@ from datetime import date, timedelta
 
 import database
 from database import ExpenseFilter
-from validation import format_cents
+from validation import format_cents, validate_category
 
 PAGE_SIZE = 20
 
@@ -104,7 +104,11 @@ def _to_filter(criteria: SearchCriteria, today: date) -> ExpenseFilter:
 
 
 def check_criteria(criteria: SearchCriteria) -> None:
-    """Raise ValueError if the criteria contradict themselves."""
+    """Raise ValueError if the criteria contradict themselves or name an
+    unknown category (categories must come from validation.CATEGORIES).
+    """
+    if criteria.category is not None:
+        validate_category(criteria.category)
     if (
         criteria.date_from is not None
         and criteria.date_to is not None

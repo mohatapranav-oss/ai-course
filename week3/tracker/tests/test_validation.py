@@ -281,3 +281,24 @@ def test_parse_recent_period_rejects_other_answers(text):
     with pytest.raises(ValueError) as error:
         parse_recent_period(text)
     assert str(error.value)
+
+
+# ---------------------------------------------------------------------------
+# Feature 2: the category list is written out in one place only
+# ---------------------------------------------------------------------------
+
+def test_category_names_are_written_only_in_validation_py():
+    # Every other application module must use CATEGORIES instead of
+    # retyping names. (Test files are exempt; they check the list.)
+    from pathlib import Path
+
+    import validation
+
+    app_folder = Path(validation.__file__).parent
+    for module in sorted(app_folder.glob("*.py")):
+        if module.name == "validation.py":
+            continue
+        source = module.read_text(encoding="utf-8")
+        for name in CATEGORIES:
+            for quoted in (f'"{name}"', f"'{name}'"):
+                assert quoted not in source, f"{module.name} retypes the category {quoted}"

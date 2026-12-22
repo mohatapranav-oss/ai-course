@@ -246,3 +246,46 @@ that date's list. Instructions use full sentences. A date index was added.
   refresh took 12 to 16 ms. With 100,000, searches that use an index took
   under 3 ms; amount and description searches read every row and took
   28 to 106 ms.
+
+# Feature 2: Expense Categorisation
+
+Requirements: `../spec.md`, Feature 2. Category selection was built in
+Feature 1 (tasks 1.4, 1.9 to 1.13 and 1.15); this stage verifies it.
+
+**Status (2026-12-22):** Feature 2 is complete. The student verified and
+approved it; the full suite passes (427 tests).
+
+| Done | Task | Owner | Depends on |
+|---|---|---|---|
+| [x] | 2.1 Review and fill test gaps | AI-assisted, student review | Feature 1 |
+| [x] | 2.2 Search uses the central category list | AI-assisted, student approved | 2.1 |
+
+### 2.1 Review and fill test gaps
+- **Objective:** show every Feature 2 requirement is implemented and tested.
+- **Tests added (pass, because they check finished work):** every category is
+  stored exactly; a category and a changed category survive a restart, in
+  the database and through the app; each of the nine numbers can be chosen
+  when adding; every category can be searched; no application file other
+  than `validation.py` retypes a category name.
+
+### 2.2 Search uses the central category list
+- **Objective:** spec.md says "Every operation that uses a category must use
+  that list". Adding and editing call `validate_category`; search does not.
+- **Files:** `search.py`, `tests/test_search.py`
+- **Functions:** `check_criteria`
+- **Tests first (failing):** `check_criteria` rejects `groceries`,
+  `GROCERIES`, ` Groceries`, `Food` and a blank category with a ValueError
+  that mentions the category; it accepts every name in `CATEGORIES`.
+- **Expected behaviour:** an unknown category raises ValueError instead of
+  silently finding nothing.
+- **Acceptance:** reuses `validate_category`; no other behaviour changes.
+
+# Backlog (deferred; do not implement yet)
+
+### Batch Expense Management
+- Add multiple expenses consecutively.
+- Select and delete multiple expenses with confirmation.
+- Edit multiple expenses consecutively.
+- Support changing the category or date of multiple expenses.
+- Use appropriate validation and database transactions, so a batch change
+  either completes fully or changes nothing.

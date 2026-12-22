@@ -1139,3 +1139,37 @@ def test_large_search_edit_and_delete(connection, today, type_inputs, capsys, te
     assert "no longer matches" in results
     assert database.get_expense(connection, 9901) is None
     assert database.get_expense(connection, 9801)["description"] == "Tea"
+
+
+# ---------------------------------------------------------------------------
+# Feature 2: choosing categories in the app
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("number", range(1, 10))
+def test_add_can_store_every_category(connection, today, type_inputs, number):
+    type_inputs(DAY, str(number), "1.00", "")
+    cli.handle_add(connection, today)
+    [expense] = database.list_expenses(connection)
+    assert expense["category"] == CATEGORIES[number - 1]
+
+
+def test_categories_chosen_in_the_app_survive_a_restart(tmp_path, today, type_inputs):
+    path = tmp_path / "test.db"
+
+    def run(*answers):
+        conn = database.connect(path)
+        database.create_tables(conn)
+        try:
+            type_inputs(*answers)
+            cli.run_menu(conn, today)
+        finally:
+            conn.close()
+
+    run(ADD, DAY, "5", "89.00", "Textbook", EXIT)                    # 5 = Education
+    run(FIND, EXACT, DAY, EDIT_ONE, "1", "", "8", "", "", MAIN_MENU, EXIT)  # 8 = Household
+
+    conn = database.connect(path)
+    try:
+        assert database.get_expense(conn, 1)["category"] == CATEGORIES[7]
+    finally:
+        conn.close()

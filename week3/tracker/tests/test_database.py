@@ -567,3 +567,45 @@ def test_category_search_uses_an_index(connection):
         )
     )
     assert "INDEX" in plan
+
+
+# ---------------------------------------------------------------------------
+# Feature 2: categories are stored and survive a restart
+# ---------------------------------------------------------------------------
+
+def test_every_category_is_stored_exactly(connection):
+    from validation import CATEGORIES
+
+    ids = {name: database.insert_expense(connection, "2026-12-01", name, 100, None)
+           for name in CATEGORIES}
+    for name, expense_id in ids.items():
+        assert database.get_expense(connection, expense_id)["category"] == name
+
+
+def test_category_survives_a_restart(tmp_path):
+    path = tmp_path / "test.db"
+
+    conn = open_database(path)
+    expense_id = database.insert_expense(conn, "2026-12-01", "Gym and fitness", 3000, None)
+    conn.close()
+
+    conn = open_database(path)
+    try:
+        assert database.get_expense(conn, expense_id)["category"] == "Gym and fitness"
+    finally:
+        conn.close()
+
+
+def test_changed_category_survives_a_restart(tmp_path):
+    path = tmp_path / "test.db"
+
+    conn = open_database(path)
+    expense_id = database.insert_expense(conn, "2026-12-01", "Other", 3000, None)
+    database.update_expense(conn, expense_id, "2026-12-01", "Household essentials", 3000, None)
+    conn.close()
+
+    conn = open_database(path)
+    try:
+        assert database.get_expense(conn, expense_id)["category"] == "Household essentials"
+    finally:
+        conn.close()

@@ -378,3 +378,27 @@ def test_large_edit_and_delete_refresh_counts(connection, large):
     )
     assert get_page(connection, criteria, TODAY, 1).total_count == 98
     assert matches(connection, criteria, TODAY, other["id"]) is False
+
+
+# ---------------------------------------------------------------------------
+# Feature 2: searching by category uses the central category list
+# ---------------------------------------------------------------------------
+
+def test_check_criteria_accepts_every_category():
+    for name in CATEGORIES:
+        check_criteria(SearchCriteria(category=name))
+
+
+@pytest.mark.parametrize("name", ["groceries", "GROCERIES", " Groceries", "Food", ""])
+def test_check_criteria_rejects_a_category_not_in_the_list(name):
+    # spec.md: "Every operation that uses a category must use that list."
+    with pytest.raises(ValueError, match="(?i)category"):
+        check_criteria(SearchCriteria(category=name))
+
+
+def test_every_category_can_be_searched(connection):
+    ids = {name: database.insert_expense(connection, "2026-12-01", name, 100, None)
+           for name in CATEGORIES}
+    for name, expense_id in ids.items():
+        page = get_page(connection, SearchCriteria(category=name), TODAY, 1)
+        assert [row["id"] for row in page.expenses] == [expense_id]
