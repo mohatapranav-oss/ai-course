@@ -280,6 +280,54 @@ approved it; the full suite passes (427 tests).
   silently finding nothing.
 - **Acceptance:** reuses `validate_category`; no other behaviour changes.
 
+# Feature 3: Weekly Budget Tracking
+
+Requirements: `../spec.md`, Feature 3, and the `weekly_budgets` table.
+Owner for this coursework: AI-assisted (tests and implementation), student
+review and approval.
+
+| Done | Task | Status |
+|---|---|---|
+| [x] | 3.1 Tests first | Red stage reviewed and approved by the student |
+| [ ] | 3.2 Database: weekly_budgets table, budgets and totals | Implemented; awaiting manual verification |
+| [ ] | 3.3 budgets.py: weeks, status, percentage, summary, copying | Implemented; awaiting manual verification |
+| [ ] | 3.4 cli.py: selected week, options 5, 6 and 9 | Implemented; awaiting manual verification |
+
+**Status (2026-12-22):** implemented test-first; the full suite passes
+(572 tests, including all 427 from Features 1 and 2). Before
+implementation, `test_selecting_a_future_week_still_forbids_future_expenses`
+was strengthened, at the student's request, to prove the future week is
+selected before the future expense date is refused.
+
+### 3.1 Tests first
+- **Files:** `tests/test_budgets.py` (new), `tests/test_database.py`,
+  `tests/test_cli.py`; stubs in `budgets.py` (new), `database.py`, `cli.py`
+- **Functions:**
+  - `database.py`: `set_budget`, `get_budget`, `get_latest_budget_before`,
+    `total_amount_cents` (reuses `ExpenseFilter`), and the table in
+    `create_tables`
+  - `budgets.py`: `week_start`, `week_end`, `budget_status`,
+    `percentage_used`, `WeekSummary`, `get_week_summary`,
+    `set_weekly_budget`, `previous_budget`, `copy_previous_budget`
+  - `cli.py`: `choose_week`, `handle_set_budget`, `handle_budget_summary`,
+    and a selected week kept by `run_menu`
+- **Decisions in the tests (please review):**
+  - Status is decided by comparing cents (`spent * 100` against
+    `budget * 80`), never from the displayed percentage.
+  - The displayed percentage is a whole number, rounded half up.
+  - When the budget is exceeded, the summary shows "Over by $X" and no
+    remaining amount.
+  - "Most recent previous budget" means the latest week before the
+    selected week that has a budget; later weeks are never offered.
+  - Copying never replaces an existing budget, and the app copies only
+    after a "y" or "yes".
+  - Budgets may be set for past, current and future weeks. Expenses still
+    may not be dated in the future.
+  - In option 5, typing 0 cancels (a zero budget is invalid anyway).
+  - Option 9 accepts any date, Enter for the current week, or 0 to cancel.
+  - Menu: options 5, 6 and 9 are shown; 7 and 8 stay hidden until
+    Features 4 and 5.
+
 # Backlog (deferred; do not implement yet)
 
 ### Batch Expense Management

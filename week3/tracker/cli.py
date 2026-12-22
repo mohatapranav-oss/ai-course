@@ -13,6 +13,7 @@ from collections.abc import Callable
 from datetime import date
 from typing import TypeVar
 
+import budgets
 import database
 import search
 from expenses import add_expense, edit_expense, remove_expense
@@ -35,11 +36,16 @@ CANCEL = "0"
 NO_DESCRIPTION = "(no description)"
 MENU = """
 Personal Expense Tracker
+Selected week: {selected_week}
   1. Add expense
   2. Find and manage expenses (search, view, edit, delete and add)
   3. Edit expense (choose by date)
   4. Delete expense (choose by date)
+  5. Set or update weekly budget
+  6. View weekly budget summary
+  9. Select a week (past, current or future)
  10. Exit
+Options 5 and 6 apply to the selected week.
 Type the number of an option and press Enter."""
 
 
@@ -793,27 +799,171 @@ def _add_from_results(
 
 
 # ---------------------------------------------------------------------------
+# Weekly budgets (Feature 3)
+# ---------------------------------------------------------------------------
+
+def _format_week(monday: date) -> str:
+    """Describe a week as "Monday YYYY-MM-DD to Sunday YYYY-MM-DD"."""
+    return f"Monday {monday.isoformat()} to Sunday {budgets.week_end(monday).isoformat()}"
+
+
+def choose_week(today: date) -> date | None:
+    """Ask for any date and return the Monday of its week; None if cancelled."""
+    current = budgets.week_start(today)
+    print("\nChoose a week by typing any date in it, in YYYY-MM-DD format, for example 2026-12-03.")
+    print("Weeks run from Monday to Sunday. Past, current and future weeks are allowed.")
+    print(
+        "Press Enter without typing anything to choose the current week "
+        f"({_format_week(current)})."
+    )
+    print("Type 0 to cancel and keep the week you have now.")
+
+    def parse_week(text: str):
+        cleaned = text.strip()
+        if cleaned == CANCEL:
+            return _CANCELLED
+        if cleaned == "":
+            return current
+        return budgets.week_start(date.fromisoformat(parse_calendar_date(cleaned)))
+
+    chosen = prompt_until_valid("Date: ", parse_week)
+    return None if chosen is _CANCELLED else chosen
+
+
+def _validated_amount_text(text: str) -> str:
+    """Return the typed budget unchanged once it passes the money rules."""
+    parse_amount_to_cents(text)
+    return text
+
+
+def handle_set_budget(connection: sqlite3.Connection, selected_week: date) -> None:
+    """Set or change the budget for the selected week."""
+    week = _format_week(selected_week)
+    print(f"\nWeekly budget for the week {week}.")
+    current = database.get_budget(connection, selected_week.isoformat())
+    if current is None:
+        print("This week has no budget yet.")
+    else:
+        print(f"The current budget for this week is {format_cents(current)}.")
+        print("Typing a new amount replaces it. Other weeks are not changed.")
+    print("Type the budget in Australian dollars, for example 250 or 250.50.")
+    print("Type 0 to cancel and leave the budget unchanged.")
+
+    def parse_budget(text: str):
+        if text.strip() == CANCEL:
+            return _CANCELLED
+        return _validated_amount_text(text)
+
+    amount_text = prompt_until_valid("Weekly budget: ", parse_budget)
+    if amount_text is _CANCELLED:
+        print("Cancelled. The budget was not changed.")
+        return
+    budget_cents = budgets.set_weekly_budget(connection, selected_week, amount_text)
+    print(f"The budget for the week {week} is now {format_cents(budget_cents)}.")
+
+
+_STATUS_WARNINGS = {
+    budgets.APPROACHING_LIMIT: f"Warning: you have used {budgets.WARNING_PERCENT}% or more "
+                               "of this week's budget.",
+    budgets.BUDGET_EXHAUSTED: "Warning: you have spent all of this week's budget.",
+    budgets.BUDGET_EXCEEDED: "Warning: you have spent more than this week's budget.",
+}
+
+
+def _print_budget_summary(summary: budgets.WeekSummary) -> None:
+    """Print one week's spending, budget and status."""
+    monday = date.fromisoformat(summary.week_start)
+    print(f"\nWeekly budget summary for {_format_week(monday)}")
+    print(f"  Spent this week:  {format_cents(summary.spent_cents)}")
+    if summary.budget_cents is None:
+        print("  Budget:           No budget set")
+        return
+    print(f"  Budget:           {format_cents(summary.budget_cents)}")
+    if summary.overspent_cents is None:
+        print(f"  Remaining:        {format_cents(summary.remaining_cents)}")
+    else:
+        print(f"  Over by {format_cents(summary.overspent_cents)}")
+    print(f"  Budget used:      {summary.percent_used}%")
+    print(f"  Status:           {summary.status}")
+    if summary.status in _STATUS_WARNINGS:
+        print(_STATUS_WARNINGS[summary.status])
+
+
+def handle_budget_summary(connection: sqlite3.Connection, selected_week: date) -> None:
+    """Show the selected week's spending and budget status.
+
+    If the week has no budget, offer to copy the most recent earlier one,
+    and copy it only if the user answers yes.
+    """
+    _print_budget_summary(budgets.get_week_summary(connection, selected_week))
+    if database.get_budget(connection, selected_week.isoformat()) is not None:
+        return
+
+    earlier = budgets.previous_budget(connection, selected_week)
+    if earlier is None:
+        print("To set a budget for this week, choose option 5 on the main menu.")
+        return
+
+    earlier_week, earlier_cents = earlier
+    print(
+        f"\nThe most recent earlier budget is {format_cents(earlier_cents)}, "
+        f"for the week {_format_week(date.fromisoformat(earlier_week))}."
+    )
+    if not confirm(
+        "Would you like to use the same budget for this week? Type y and press Enter "
+        "to copy it, or press Enter without typing anything to leave this week "
+        "without a budget: "
+    ):
+        print("The budget was not copied. This week still has no budget.")
+        return
+    budgets.copy_previous_budget(connection, selected_week)
+    print(f"Copied. This week's budget is now {format_cents(earlier_cents)}.")
+    _print_budget_summary(budgets.get_week_summary(connection, selected_week))
+
+
+# ---------------------------------------------------------------------------
 # Main menu
 # ---------------------------------------------------------------------------
 
 def run_menu(connection: sqlite3.Connection, today: date) -> None:
     """Show the menu and handle choices until the user exits."""
+    current_week = budgets.week_start(today)
+    selected_week = current_week   # options 5 and 6 apply to this week
+
+    def select_week() -> None:
+        nonlocal selected_week
+        chosen = choose_week(today)
+        if chosen is None:
+            print(f"Cancelled. The selected week is still {_format_week(selected_week)}.")
+            return
+        selected_week = chosen
+        print(f"Selected week: {_format_week(selected_week)}.")
+
     actions = {
         "1": lambda: handle_add(connection, today),
         "2": lambda: handle_find_and_manage(connection, today),
         "3": lambda: handle_edit(connection, today),
         "4": lambda: handle_delete(connection, today),
+        "5": lambda: handle_set_budget(connection, selected_week),
+        "6": lambda: handle_budget_summary(connection, selected_week),
+        "9": select_week,
     }
     try:
         while True:
-            print(MENU)
+            week_text = _format_week(selected_week)
+            if selected_week == current_week:
+                week_text += " (the current week)"
+            print(MENU.format(selected_week=week_text))
             choice = input("Option: ").strip()
             if choice == EXIT_CHOICE:
                 print("Goodbye.")
                 return
             action = actions.get(choice)
             if action is None:
-                print(f"Invalid choice. Please type 1, 2, 3, 4 or {EXIT_CHOICE} and press Enter.")
+                print(
+                    "Invalid choice. Please type 1, 2, 3, 4, 5, 6, 9 or "
+                    f"{EXIT_CHOICE} and press Enter."
+                )
                 continue
             try:
                 action()

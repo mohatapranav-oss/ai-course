@@ -170,6 +170,13 @@ If a week has no budget:
 - Offer to copy the most recent previous budget. A budget
   must never be copied without the user's confirmation.
 
+Budgets may be set for past, current and future weeks, but
+expenses may never be dated in the future. Copying a budget
+never replaces a budget the week already has. The percentage
+shown is a whole number, rounded half up. The summary shows a
+warning when the status is "Approaching limit", "Budget
+exhausted" or "Budget exceeded".
+
 ### Feature 4: Maximum Individual Purchase
 
 Identify the largest individual transaction during
@@ -318,7 +325,7 @@ Proposed main menu:
 6. View weekly budget summary
 7. View largest non-grocery purchase
 8. Display spending distribution chart
-9. Select historical week
+9. Select a week (past, current or future)
 10. Exit
 
 All invalid menu selections must be handled gracefully.

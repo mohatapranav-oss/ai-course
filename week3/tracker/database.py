@@ -20,6 +20,17 @@ CREATE TABLE IF NOT EXISTS expenses (
 )
 """
 
+# One budget per week, identified by its Monday (strftime '%w' is '1' for Monday).
+_CREATE_WEEKLY_BUDGETS = """
+CREATE TABLE IF NOT EXISTS weekly_budgets (
+    week_start_date TEXT    PRIMARY KEY NOT NULL
+                    CHECK (week_start_date IS date(week_start_date)
+                           AND strftime('%w', week_start_date) = '1'),
+    budget_cents    INTEGER NOT NULL
+                    CHECK (typeof(budget_cents) = 'integer' AND budget_cents > 0)
+)
+"""
+
 # Indexes let SQLite find matching expenses without reading the whole table.
 # The date index serves date searches and newest-first browsing; the
 # category index serves category searches already sorted by date.
@@ -57,13 +68,14 @@ def connect(path: str | Path) -> sqlite3.Connection:
 
 
 def create_tables(connection: sqlite3.Connection) -> None:
-    """Create the expenses table and its date index if they do not exist.
+    """Create the expenses and weekly_budgets tables and indexes if missing.
 
     Safe to run on an existing database: it adds anything missing and
     never removes data.
     """
     with connection:
         connection.execute(_CREATE_EXPENSES)
+        connection.execute(_CREATE_WEEKLY_BUDGETS)
         for statement in _CREATE_INDEXES:
             connection.execute(statement)
 
@@ -206,3 +218,55 @@ def delete_expense(connection: sqlite3.Connection, expense_id: int) -> bool:
     with connection:
         cursor = connection.execute("DELETE FROM expenses WHERE id = ?", (expense_id,))
     return cursor.rowcount == 1
+
+
+# ---------------------------------------------------------------------------
+# Weekly budgets (Feature 3)
+# ---------------------------------------------------------------------------
+
+def set_budget(connection: sqlite3.Connection, week_start: str, budget_cents: int) -> None:
+    """Save the budget for the week starting on week_start (a Monday).
+
+    Replaces that week's budget if it already has one ("upsert"); other
+    weeks are never touched.
+    """
+    with connection:
+        connection.execute(
+            "INSERT INTO weekly_budgets (week_start_date, budget_cents) VALUES (?, ?) "
+            "ON CONFLICT (week_start_date) DO UPDATE SET budget_cents = excluded.budget_cents",
+            (week_start, budget_cents),
+        )
+
+
+def get_budget(connection: sqlite3.Connection, week_start: str) -> int | None:
+    """Return the budget in cents for one week, or None if none is set."""
+    row = connection.execute(
+        "SELECT budget_cents FROM weekly_budgets WHERE week_start_date = ?",
+        (week_start,),
+    ).fetchone()
+    return None if row is None else row["budget_cents"]
+
+
+def get_latest_budget_before(
+    connection: sqlite3.Connection, week_start: str
+) -> sqlite3.Row | None:
+    """Return the most recent budget for a week before week_start, or None.
+
+    The row has week_start_date and budget_cents.
+    """
+    return connection.execute(
+        "SELECT week_start_date, budget_cents FROM weekly_budgets "
+        "WHERE week_start_date < ? ORDER BY week_start_date DESC LIMIT 1",
+        (week_start,),
+    ).fetchone()
+
+
+def total_amount_cents(connection: sqlite3.Connection, conditions: ExpenseFilter) -> int:
+    """Return the total of matching expenses in cents (0 if none match).
+
+    Reuses the search filter, so a week's total is a date-range filter.
+    """
+    where, values = _where_clause(conditions)
+    return connection.execute(
+        f"SELECT COALESCE(SUM(amount_cents), 0) FROM expenses {where}", values
+    ).fetchone()[0]

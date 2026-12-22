@@ -14,6 +14,7 @@ When choosing a date, Enter means today and 0 cancels.
 When choosing an ID, 0 cancels.
 """
 
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -1173,3 +1174,305 @@ def test_categories_chosen_in_the_app_survive_a_restart(tmp_path, today, type_in
         assert database.get_expense(conn, 1)["category"] == CATEGORIES[7]
     finally:
         conn.close()
+
+
+# ---------------------------------------------------------------------------
+# Feature 3: weekly budgets in the app
+# (today is Tuesday 2026-12-22: the current week is 2026-12-21 to 2026-12-27)
+# ---------------------------------------------------------------------------
+
+SET_BUDGET, BUDGET_SUMMARY, SELECT_WEEK = "5", "6", "9"
+CURRENT_WEEK = "Monday 2026-12-21 to Sunday 2026-12-27"
+
+
+def last_summary(output: str) -> str:
+    """The most recent budget summary (each starts with "Weekly budget summary")."""
+    assert "Weekly budget summary" in output, "No budget summary was shown."
+    return output.rsplit("Weekly budget summary", 1)[1]
+
+
+def last_menu(output: str) -> str:
+    """The most recent main menu printed."""
+    return output.rsplit("Personal Expense Tracker", 1)[1]
+
+
+def test_menu_shows_the_selected_week(connection, today, type_inputs, capsys):
+    type_inputs(EXIT)
+    cli.run_menu(connection, today)
+    assert CURRENT_WEEK in capsys.readouterr().out
+
+
+def test_menu_shows_the_budget_options_only(connection, today, type_inputs, capsys):
+    type_inputs(EXIT)
+    cli.run_menu(connection, today)
+    menu = last_menu(capsys.readouterr().out)
+    for text in ["5. Set or update weekly budget", "6. View weekly budget summary",
+                 "9. Select a week"]:
+        assert text in menu
+    # Features 4 and 5 are not working yet, so they are not shown.
+    assert "7." not in menu and "8." not in menu
+
+
+@pytest.mark.parametrize("choice", ["7", "8"])
+def test_unbuilt_options_are_invalid(connection, today, type_inputs, capsys, choice):
+    type_inputs(choice, EXIT)
+    cli.run_menu(connection, today)
+    assert "invalid" in capsys.readouterr().out.lower()
+
+
+# --- choosing a week -------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "typed, monday",
+    [
+        ("2026-12-27", date(2026, 12, 21)),   # a Sunday
+        ("2026-12-21", date(2026, 12, 21)),   # a Monday
+        ("2026-01-01", date(2025, 12, 29)),   # a week crossing the year
+        ("2027-01-06", date(2027, 1, 4)),     # a future week
+        ("", date(2026, 12, 21)),             # Enter: the current week
+    ],
+)
+def test_choose_week_returns_its_monday(today, type_inputs, typed, monday):
+    type_inputs(typed)
+    assert cli.choose_week(today) == monday
+
+
+def test_choose_week_cancel(today, type_inputs):
+    type_inputs(CANCEL)
+    assert cli.choose_week(today) is None
+
+
+def test_choose_week_asks_again_after_invalid_dates(today, type_inputs, capsys):
+    type_inputs("2026-02-30", "21/12/2026", "abc", "2026-12-03")
+    assert cli.choose_week(today) == date(2026, 11, 30)
+    assert capsys.readouterr().out.count("Please") >= 2
+
+
+def test_choose_week_explains_every_input(today, type_inputs, capsys):
+    type_inputs(CANCEL)
+    cli.choose_week(today)
+    output = capsys.readouterr().out.lower()
+    assert "any date" in output
+    assert "press enter without typing anything" in output
+    assert "type 0 to cancel" in output
+
+
+def test_selecting_a_week_updates_the_menu(connection, today, type_inputs, capsys):
+    type_inputs(SELECT_WEEK, "2026-12-03", EXIT)
+    cli.run_menu(connection, today)
+    assert "Monday 2026-11-30 to Sunday 2026-12-06" in last_menu(capsys.readouterr().out)
+
+
+def test_enter_selects_the_current_week_again(connection, today, type_inputs, capsys):
+    type_inputs(SELECT_WEEK, "2026-12-03", SELECT_WEEK, "", EXIT)
+    cli.run_menu(connection, today)
+    assert CURRENT_WEEK in last_menu(capsys.readouterr().out)
+
+
+def test_cancelling_week_selection_keeps_the_previous_week(connection, today, type_inputs):
+    type_inputs(SELECT_WEEK, "2026-12-03", SELECT_WEEK, CANCEL, SET_BUDGET, "100", EXIT)
+    cli.run_menu(connection, today)
+    assert database.get_budget(connection, "2026-11-30") == 10000
+    assert database.get_budget(connection, "2026-12-21") is None
+
+
+# --- setting a budget ------------------------------------------------------
+
+def test_set_budget_for_the_current_week(connection, today, type_inputs, capsys):
+    type_inputs(SET_BUDGET, "250", EXIT)
+    cli.run_menu(connection, today)
+    assert database.get_budget(connection, "2026-12-21") == 25000
+    output = capsys.readouterr().out
+    assert CURRENT_WEEK in output and "$250.00" in output
+
+
+def test_set_budget_explains_and_asks_again_after_invalid_amounts(
+    connection, today, type_inputs, capsys
+):
+    type_inputs("", "-5", "abc", "1,000", "0.001", "1000000.01", "$250.50")
+    cli.handle_set_budget(connection, date(2026, 12, 21))
+    output = capsys.readouterr().out
+    assert database.get_budget(connection, "2026-12-21") == 25050
+    assert "type 0 to cancel" in output.lower()
+    assert "commas" in output
+
+
+def test_set_budget_cancel(connection, type_inputs, capsys):
+    type_inputs(CANCEL)
+    cli.handle_set_budget(connection, date(2026, 12, 21))
+    assert database.get_budget(connection, "2026-12-21") is None
+    assert "cancel" in capsys.readouterr().out.lower()
+
+
+def test_change_budget_shows_the_current_one_first(connection, type_inputs, capsys):
+    database.set_budget(connection, "2026-12-21", 25000)
+    type_inputs("300")
+    cli.handle_set_budget(connection, date(2026, 12, 21))
+    assert "$250.00" in capsys.readouterr().out
+    assert database.get_budget(connection, "2026-12-21") == 30000
+
+
+def test_cancelling_a_change_keeps_the_budget(connection, type_inputs):
+    database.set_budget(connection, "2026-12-21", 25000)
+    type_inputs(CANCEL)
+    cli.handle_set_budget(connection, date(2026, 12, 21))
+    assert database.get_budget(connection, "2026-12-21") == 25000
+
+
+def test_budget_for_a_future_week(connection, today, type_inputs):
+    type_inputs(SELECT_WEEK, "2027-01-06", SET_BUDGET, "300", EXIT)
+    cli.run_menu(connection, today)
+    assert database.get_budget(connection, "2027-01-04") == 30000
+    assert database.get_budget(connection, "2026-12-21") is None
+
+
+def test_budget_for_a_historical_week(connection, today, type_inputs):
+    type_inputs(SELECT_WEEK, "2025-06-15", SET_BUDGET, "120", EXIT)
+    cli.run_menu(connection, today)
+    assert database.get_budget(connection, "2025-06-09") == 12000
+
+
+def test_selecting_a_future_week_still_forbids_future_expenses(
+    connection, today, type_inputs, capsys
+):
+    future_week = "Monday 2027-01-04 to Sunday 2027-01-10"
+    type_inputs(SELECT_WEEK, "2027-01-06", ADD, "2027-01-06", "2026-12-22", "1", "5", "", EXIT)
+    cli.run_menu(connection, today)
+    output = capsys.readouterr().out
+
+    # 1. The future week really was selected: no menu choice was refused,
+    #    and the menu shows the future week before the add screen opens.
+    assert "invalid" not in output.lower()
+    add_screen = output.index("Enter the date of the expense")
+    assert future_week in output[:add_screen]
+
+    # 2. The add screen then refused the future expense date...
+    refusal = output.index("The date cannot be in the future.")
+    assert add_screen < refusal
+
+    # 3. ...saved the expense only with the valid date typed next...
+    [expense] = database.list_expenses(connection)
+    assert expense["date"] == "2026-12-22"
+
+    # 4. ...and the future week is still selected afterwards.
+    assert future_week in last_menu(output)
+
+
+# --- the weekly summary ----------------------------------------------------
+
+@pytest.mark.parametrize(
+    "spent, expected",
+    [
+        (4000, ["Within budget", "$40.00", "$60.00", "40%"]),
+        (7999, ["Within budget", "80%", "$20.01"]),       # 79.99% shown as 80%
+        (8000, ["Approaching limit", "80%", "$20.00"]),
+        (10000, ["Budget exhausted", "100%", "$0.00"]),
+        (11200, ["Budget exceeded", "Over by $12.00", "112%"]),
+    ],
+)
+def test_summary_for_each_status(connection, type_inputs, capsys, spent, expected):
+    database.set_budget(connection, "2026-12-21", 10000)
+    database.insert_expense(connection, "2026-12-21", "Groceries", spent, None)
+    type_inputs()   # nothing is asked when the week has a budget
+    cli.handle_budget_summary(connection, date(2026, 12, 21))
+    summary = last_summary(capsys.readouterr().out)
+    assert CURRENT_WEEK in summary
+    assert "$100.00" in summary
+    for text in expected:
+        assert text in summary
+    assert "-$" not in summary   # never a negative remaining budget
+
+
+def test_summary_for_a_week_with_no_expenses(connection, type_inputs, capsys):
+    database.set_budget(connection, "2026-12-21", 10000)
+    type_inputs()
+    cli.handle_budget_summary(connection, date(2026, 12, 21))
+    summary = last_summary(capsys.readouterr().out)
+    for text in ["$0.00", "$100.00", "0%", "Within budget"]:
+        assert text in summary
+
+
+def test_summary_without_a_budget_or_earlier_budget(connection, type_inputs, capsys):
+    database.insert_expense(connection, "2026-12-21", "Groceries", 2000, None)
+    type_inputs()   # nothing to copy, so nothing is asked
+    cli.handle_budget_summary(connection, date(2026, 12, 21))
+    summary = last_summary(capsys.readouterr().out)
+    assert "No budget set" in summary
+    assert "$20.00" in summary
+    assert "%" not in summary and "Remaining" not in summary
+
+
+def test_summary_offers_the_earlier_budget_and_copies_only_on_yes(
+    connection, type_inputs, capsys
+):
+    database.set_budget(connection, "2026-12-07", 20000)
+    database.insert_expense(connection, "2026-12-21", "Groceries", 5000, None)
+    type_inputs("y")
+    cli.handle_budget_summary(connection, date(2026, 12, 21))
+    output = capsys.readouterr().out
+
+    assert "2026-12-07" in output and "$200.00" in output   # what would be copied
+    assert database.get_budget(connection, "2026-12-21") == 20000
+    summary = last_summary(output)
+    assert "Within budget" in summary and "$150.00" in summary  # shown again, copied
+
+
+@pytest.mark.parametrize("answer", ["n", "", "maybe"])
+def test_summary_never_copies_without_a_yes(connection, type_inputs, capsys, answer):
+    database.set_budget(connection, "2026-12-07", 20000)
+    type_inputs(answer)
+    cli.handle_budget_summary(connection, date(2026, 12, 21))
+    assert database.get_budget(connection, "2026-12-21") is None
+    assert "not copied" in capsys.readouterr().out.lower()
+
+
+def test_summary_for_a_selected_historical_week(connection, today, type_inputs, capsys):
+    database.set_budget(connection, "2026-11-30", 5000)
+    database.insert_expense(connection, "2026-12-02", "Transport", 3000, None)
+    database.insert_expense(connection, "2026-12-08", "Transport", 9999, None)  # next week
+    type_inputs(SELECT_WEEK, "2026-12-03", BUDGET_SUMMARY, EXIT)
+    cli.run_menu(connection, today)
+    summary = last_summary(capsys.readouterr().out)
+    assert "Monday 2026-11-30 to Sunday 2026-12-06" in summary
+    assert "$30.00" in summary and "60%" in summary and "$99.99" not in summary
+
+
+def test_summary_follows_edits_and_deletes(connection, today, type_inputs, capsys):
+    database.set_budget(connection, "2026-12-21", 10000)
+    expense_id = database.insert_expense(connection, "2026-12-21", "Groceries", 5000, "Shop")
+    type_inputs(
+        BUDGET_SUMMARY,
+        FIND, EXACT, "2026-12-21", EDIT_ONE, str(expense_id), "", "", "90", "", MAIN_MENU,
+        BUDGET_SUMMARY,
+        FIND, BROWSE, DELETE_ONE, str(expense_id), "y", MAIN_MENU,
+        BUDGET_SUMMARY,
+        EXIT,
+    )
+    cli.run_menu(connection, today)
+    summaries = capsys.readouterr().out.split("Weekly budget summary")[1:]
+    assert len(summaries) == 3
+    assert "Within budget" in summaries[0] and "$50.00" in summaries[0]
+    assert "Approaching limit" in summaries[1] and "$90.00" in summaries[1]
+    assert "Within budget" in summaries[2] and "$0.00" in summaries[2]
+
+
+def test_budgets_survive_restarting_the_app(tmp_path, today, type_inputs, capsys):
+    path = tmp_path / "test.db"
+
+    def run(*answers):
+        conn = database.connect(path)
+        database.create_tables(conn)
+        try:
+            type_inputs(*answers)
+            cli.run_menu(conn, today)
+        finally:
+            conn.close()
+
+    run(SET_BUDGET, "250", SELECT_WEEK, "2027-01-06", SET_BUDGET, "300", EXIT)
+    run(ADD, "", "1", "40", "Groceries run", EXIT)
+    capsys.readouterr()
+    run(BUDGET_SUMMARY, SELECT_WEEK, "2027-01-06", BUDGET_SUMMARY, EXIT)
+
+    summaries = capsys.readouterr().out.split("Weekly budget summary")[1:]
+    assert "$250.00" in summaries[0] and "$40.00" in summaries[0] and "16%" in summaries[0]
+    assert "$300.00" in summaries[1]

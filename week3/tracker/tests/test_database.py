@@ -609,3 +609,174 @@ def test_changed_category_survives_a_restart(tmp_path):
         assert database.get_expense(conn, expense_id)["category"] == "Household essentials"
     finally:
         conn.close()
+
+
+# ---------------------------------------------------------------------------
+# Feature 3: the weekly_budgets table
+# ---------------------------------------------------------------------------
+
+INSERT_BUDGET_RAW = "INSERT INTO weekly_budgets (week_start_date, budget_cents) VALUES (?, ?)"
+
+
+def test_weekly_budgets_table_has_the_spec_columns(connection):
+    columns = [row["name"] for row in connection.execute("PRAGMA table_info(weekly_budgets)")]
+    assert columns == ["week_start_date", "budget_cents"]
+
+
+def test_week_start_date_is_the_primary_key(connection):
+    keys = [row["name"] for row in connection.execute("PRAGMA table_info(weekly_budgets)")
+            if row["pk"]]
+    assert keys == ["week_start_date"]
+
+
+def test_database_accepts_a_monday_budget(connection):
+    connection.execute(INSERT_BUDGET_RAW, ("2026-12-21", 25000))  # a Monday
+
+
+@pytest.mark.parametrize(
+    "week_start",
+    [
+        "2026-12-22",   # a Tuesday
+        "2026-12-27",   # a Sunday
+        "21/12/2026",   # wrong format
+        "2026-12-21 ",  # trailing space
+        "not a date",
+        None,
+    ],
+)
+def test_database_rejects_a_week_that_does_not_start_on_monday(connection, week_start):
+    with pytest.raises(sqlite3.IntegrityError):
+        connection.execute(INSERT_BUDGET_RAW, (week_start, 25000))
+
+
+@pytest.mark.parametrize("budget", [0, -100, "abc", None])
+def test_database_rejects_bad_budget_amounts(connection, budget):
+    with pytest.raises(sqlite3.IntegrityError):
+        connection.execute(INSERT_BUDGET_RAW, ("2026-12-21", budget))
+
+
+def test_database_rejects_a_decimal_budget(connection):
+    with pytest.raises(sqlite3.IntegrityError):
+        connection.execute(
+            "INSERT INTO weekly_budgets (week_start_date, budget_cents) "
+            "VALUES ('2026-12-21', 250.5)"
+        )
+
+
+def test_database_allows_only_one_budget_per_week(connection):
+    connection.execute(INSERT_BUDGET_RAW, ("2026-12-21", 25000))
+    with pytest.raises(sqlite3.IntegrityError):
+        connection.execute(INSERT_BUDGET_RAW, ("2026-12-21", 30000))
+
+
+def test_get_budget_for_a_week_without_one(connection):
+    assert database.get_budget(connection, "2026-12-21") is None
+
+
+def test_set_then_get_budget(connection):
+    database.set_budget(connection, "2026-12-21", 25000)
+    assert database.get_budget(connection, "2026-12-21") == 25000
+
+
+def test_setting_again_replaces_only_that_weeks_budget(connection):
+    database.set_budget(connection, "2026-12-14", 20000)
+    database.set_budget(connection, "2026-12-21", 25000)
+
+    database.set_budget(connection, "2026-12-21", 30000)
+
+    assert database.get_budget(connection, "2026-12-21") == 30000
+    assert database.get_budget(connection, "2026-12-14") == 20000
+    count = connection.execute("SELECT COUNT(*) FROM weekly_budgets").fetchone()[0]
+    assert count == 2
+
+
+def test_set_budget_is_still_checked_by_constraints(connection):
+    with pytest.raises(sqlite3.IntegrityError):
+        database.set_budget(connection, "2026-12-22", 25000)   # Tuesday
+    with pytest.raises(sqlite3.IntegrityError):
+        database.set_budget(connection, "2026-12-21", 0)
+    assert database.get_budget(connection, "2026-12-21") is None
+
+
+def test_latest_budget_before_a_week(connection):
+    database.set_budget(connection, "2026-11-30", 10000)
+    database.set_budget(connection, "2026-12-07", 20000)
+    database.set_budget(connection, "2026-12-21", 30000)   # the week itself: ignored
+    database.set_budget(connection, "2027-01-04", 40000)   # a later week: ignored
+
+    row = database.get_latest_budget_before(connection, "2026-12-21")
+
+    assert (row["week_start_date"], row["budget_cents"]) == ("2026-12-07", 20000)
+
+
+def test_latest_budget_before_crosses_a_year(connection):
+    database.set_budget(connection, "2025-12-29", 15000)
+    row = database.get_latest_budget_before(connection, "2026-01-05")
+    assert row["week_start_date"] == "2025-12-29"
+
+
+def test_no_budget_before_the_earliest_week(connection):
+    database.set_budget(connection, "2026-12-21", 30000)
+    assert database.get_latest_budget_before(connection, "2026-12-14") is None
+    assert database.get_latest_budget_before(connection, "2026-12-21") is None
+
+
+def test_total_of_matching_expenses(connection, varied):
+    total = database.total_amount_cents
+    assert total(connection, ExpenseFilter()) == 1000 + 450 + 1250 + 5000 + 9999
+    assert total(connection, ExpenseFilter(date_from="2026-01-01", date_to="2026-01-31")) == 1700
+    assert total(connection, ExpenseFilter(category="Groceries")) == 6000
+
+
+def test_total_with_no_matching_expenses_is_zero(connection, varied):
+    assert database.total_amount_cents(connection, ExpenseFilter(date_from="2030-01-01")) == 0
+
+
+def test_total_of_an_empty_table_is_zero(connection):
+    assert database.total_amount_cents(connection, ExpenseFilter()) == 0
+
+
+def test_total_is_an_exact_int(connection):
+    for cents in (1, 2, 3, 10, 999999):
+        database.insert_expense(connection, "2026-12-01", "Other", cents, None)
+    total = database.total_amount_cents(connection, ExpenseFilter())
+    assert total == 1000015 and type(total) is int
+
+
+def test_budgets_table_is_added_to_a_feature_1_database(tmp_path):
+    # A database from before Feature 3: expenses only, holding one expense.
+    path = tmp_path / "old.db"
+    old = sqlite3.connect(path)
+    old.execute(
+        "CREATE TABLE expenses (id INTEGER PRIMARY KEY, date TEXT NOT NULL, "
+        "category TEXT NOT NULL, amount_cents INTEGER NOT NULL, description TEXT)"
+    )
+    old.execute(INSERT_RAW, ("2026-12-01", "Shopping", 2500, "Shoes"))
+    old.commit()
+    old.close()
+
+    conn = open_database(path)
+    try:
+        database.set_budget(conn, "2026-11-30", 25000)
+        assert database.get_budget(conn, "2026-11-30") == 25000
+        [expense] = database.list_expenses(conn)
+        assert expense["description"] == "Shoes"
+    finally:
+        conn.close()
+
+
+def test_budgets_survive_a_restart(tmp_path):
+    path = tmp_path / "test.db"
+
+    conn = open_database(path)
+    database.set_budget(conn, "2026-12-14", 20000)
+    database.set_budget(conn, "2026-12-21", 25000)
+    database.set_budget(conn, "2026-12-21", 30000)   # changed before closing
+    conn.close()
+
+    conn = open_database(path)
+    try:
+        assert database.get_budget(conn, "2026-12-14") == 20000
+        assert database.get_budget(conn, "2026-12-21") == 30000
+    finally:
+        conn.close()
