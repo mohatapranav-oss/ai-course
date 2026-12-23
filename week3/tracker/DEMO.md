@@ -1,0 +1,92 @@
+# Demonstration mode
+
+Demonstration mode lets you try every feature with **fictional** data,
+without touching your own expenses.
+
+    python main.py --demo     open the demonstration data
+    python seed_demo.py       rebuild the demonstration data from scratch
+
+- The data lives in `demo_expenses.db`, a separate file beside
+  `expenses.db`. Your real `expenses.db` is never opened in demonstration
+  mode. Git ignores both files (`*.db` in the repository's `.gitignore`).
+- Every menu shows `*** DEMONSTRATION MODE ... ***` at the top.
+- The first `python main.py --demo` builds the file. Later runs reuse it,
+  so changes you make in a demo session stay until you rebuild it.
+- `python seed_demo.py` deletes and rebuilds only `demo_expenses.db`.
+  `seed_demo.py` refuses to write to a file with any other name.
+
+## What the data contains
+
+- **300 expenses** in 11 weeks, from the Monday 12 weeks ago up to the
+  Monday of the current week. All are within the previous 90 days, and
+  none is in the future.
+- **All nine categories.** Every week with expenses uses each category at
+  least once. 38 expenses have no description.
+- **12 weekly budgets**, including one for next week. Two weeks have no
+  budget.
+- The data is **reproducible**. A fixed random seed (`DEMO_SEED = 2026`)
+  always produces the same amounts, categories and descriptions. The
+  dates are placed relative to the week the database is built in, so
+  rebuilding in a later week shifts every date by whole weeks and keeps
+  every week's figures the same.
+
+## Expected totals for each week
+
+"Weeks from now": 0 is the week the data was built in, and -1 is the week
+before. The dates show a build on Tuesday 2026-12-22. If you build on
+another day, use the "weeks from now" column, or run `python seed_demo.py`,
+which prints this table with your dates.
+
+| Weeks from now | Week (Monday to Sunday) | Expenses | Spent | Budget | Remaining or over | Used | Status |
+|---|---|---|---|---|---|---|---|
+| +1 | 2026-12-28 to 2027-01-03 | 0 | $0.00 | $250.00 | $250.00 remaining | 0% | Within budget (future week) |
+| 0 | 2026-12-21 to 2026-12-27 | 6 | $95.50 | $250.00 | $154.50 remaining | 38% | Within budget |
+| -1 | 2026-12-14 to 2026-12-20 | 30 | $240.00 | $300.00 | $60.00 remaining | 80% | Approaching limit (exactly 80%) |
+| -2 | 2026-12-07 to 2026-12-13 | 30 | $250.00 | $250.00 | $0.00 remaining | 100% | Budget exhausted |
+| -3 | 2026-11-30 to 2026-12-06 | 30 | $236.45 | $200.00 | Over by $36.45 | 118% | Budget exceeded |
+| -4 | 2026-11-23 to 2026-11-29 | 29 | $239.99 | $300.00 | $60.01 remaining | 80% | Within budget (see note 1) |
+| -5 | 2026-11-16 to 2026-11-22 | 29 | $212.30 | none | - | - | No budget set (see note 2) |
+| -6 | 2026-11-09 to 2026-11-15 | 0 | $0.00 | $250.00 | $250.00 remaining | 0% | Within budget (no expenses) |
+| -7 | 2026-11-02 to 2026-11-08 | 29 | $265.10 | $280.00 | $14.90 remaining | 95% | Approaching limit |
+| -8 | 2026-10-26 to 2026-11-01 | 0 | $0.00 | none | - | - | No budget set, no expenses |
+| -9 | 2026-10-19 to 2026-10-25 | 29 | $180.75 | $260.00 | $79.25 remaining | 70% | Within budget |
+| -10 | 2026-10-12 to 2026-10-18 | 29 | $310.00 | $260.00 | Over by $50.00 | 119% | Budget exceeded |
+| -11 | 2026-10-05 to 2026-10-11 | 29 | $199.20 | $240.00 | $40.80 remaining | 83% | Approaching limit |
+| -12 | 2026-09-28 to 2026-10-04 | 30 | $150.00 | $240.00 | $90.00 remaining | 63% | Within budget (see note 3) |
+
+Altogether, the 300 expenses add up to **$2,379.29**.
+
+### Checking the calculations yourself
+
+- **Remaining** = budget - spent. **Over by** = spent - budget.
+- **Used** = spent / budget x 100, rounded to a whole number. Halves round
+  up.
+- **Status** is decided from the exact amounts, not from the rounded
+  percentage:
+  - spent above the budget: **Budget exceeded**;
+  - spent equal to the budget: **Budget exhausted**;
+  - spent at least 80% of the budget: **Approaching limit**;
+  - otherwise: **Within budget**.
+
+Notes:
+1. **Week -4 is the key test of "exact amounts".** $239.99 of $300.00 is
+   79.997%. That rounds to 80% for display, but it is below 80%, so the
+   status stays "Within budget". Week -1 is exactly $240.00 of $300.00
+   (80%), so it is "Approaching limit".
+2. **Weeks without a budget offer to copy one.** For week -5, option 6
+   offers week -6's $250.00. For week -8, it offers week -9's $260.00.
+   Nothing is copied unless you type y. Typing y changes the demo
+   database, so rebuild it afterwards if you want the table above again.
+3. **Rounding half up:** week -12 is $150.00 of $240.00 = 62.5%, shown as
+   63%.
+
+## How to verify in the app
+
+1. Run `python main.py --demo`. Check the demonstration banner.
+2. Choose **6** to see the current week ($95.50 of $250.00).
+3. Choose **9** and type any date in a week from the table, such as
+   `2026-11-25` for week -4. Then choose **6** and compare the figures.
+4. To count a week's expenses, choose **2**, then **2** (search by date
+   range), and enter that week's Monday and Sunday. The results show the
+   number of matching expenses.
+5. To start again with the original data, run `python seed_demo.py`.

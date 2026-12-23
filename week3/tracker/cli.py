@@ -34,9 +34,13 @@ T = TypeVar("T")
 EXIT_CHOICE = "10"
 CANCEL = "0"
 NO_DESCRIPTION = "(no description)"
+DEMO_LABEL = (
+    "*** DEMONSTRATION MODE: fictional data from demo_expenses.db. "
+    "Your real expenses are not used or changed. ***\n"
+)
 MENU = """
 Personal Expense Tracker
-Selected week: {selected_week}
+{demo_label}Selected week: {selected_week}
   1. Add expense
   2. Find and manage expenses (search, view, edit, delete and add)
   3. Edit expense (choose by date)
@@ -921,12 +925,38 @@ def handle_budget_summary(connection: sqlite3.Connection, selected_week: date) -
     _print_budget_summary(budgets.get_week_summary(connection, selected_week))
 
 
+def show_demo_overview(
+    connection: sqlite3.Connection, mondays: list[date], database_file: object
+) -> None:
+    """Print the demonstration weeks, so DEMO.md's totals can be checked."""
+    count = database.count_expenses(connection, database.ExpenseFilter())
+    print(f"Demonstration database rebuilt: {database_file}")
+    print(f"It holds {count} expenses (all fictional).\n")
+    print(f"{'Week (Monday to Sunday)':<26}  {'Budget':>10}  {'Spent':>10}  {'Used':>5}  Status")
+    for monday in sorted(mondays, reverse=True):
+        summary = budgets.get_week_summary(connection, monday)
+        week = f"{summary.week_start} to {summary.week_end}"
+        if summary.budget_cents is None:
+            print(f"{week:<26}  {'-':>10}  {format_cents(summary.spent_cents):>10}  "
+                  f"{'-':>5}  No budget set")
+            continue
+        status = summary.status
+        if summary.overspent_cents is not None:
+            status += f" (Over by {format_cents(summary.overspent_cents)})"
+        print(f"{week:<26}  {format_cents(summary.budget_cents):>10}  "
+              f"{format_cents(summary.spent_cents):>10}  {summary.percent_used:>4}%  {status}")
+    print("\nOpen it with: python main.py --demo")
+
+
 # ---------------------------------------------------------------------------
 # Main menu
 # ---------------------------------------------------------------------------
 
-def run_menu(connection: sqlite3.Connection, today: date) -> None:
-    """Show the menu and handle choices until the user exits."""
+def run_menu(connection: sqlite3.Connection, today: date, demo: bool = False) -> None:
+    """Show the menu and handle choices until the user exits.
+
+    demo=True labels every menu as demonstration mode.
+    """
     current_week = budgets.week_start(today)
     selected_week = current_week   # options 5 and 6 apply to this week
 
@@ -953,7 +983,7 @@ def run_menu(connection: sqlite3.Connection, today: date) -> None:
             week_text = _format_week(selected_week)
             if selected_week == current_week:
                 week_text += " (the current week)"
-            print(MENU.format(selected_week=week_text))
+            print(MENU.format(demo_label=DEMO_LABEL if demo else "", selected_week=week_text))
             choice = input("Option: ").strip()
             if choice == EXIT_CHOICE:
                 print("Goodbye.")

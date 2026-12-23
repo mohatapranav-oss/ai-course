@@ -25,6 +25,8 @@ The Git root is two levels up (`ai-course/`). Only change files in
 - `analysis.py`: category totals and largest purchase
 - `charts.py`: the only file that imports Matplotlib
 - `database.py`: the only file that contains SQL
+- `seed_demo.py`: fictional demonstration data in `demo_expenses.db`
+  (see `DEMO.md`); never writes to any other file
 - `tests/`: one test file per module
 
 ## Application requirements
@@ -103,6 +105,8 @@ Run from `week3/tracker/` in PowerShell. These work once task 1.0 is complete;
     .\.venv\Scripts\Activate.ps1
     python -m pip install -r requirements.txt
     python main.py
+    python main.py --demo     (fictional data in demo_expenses.db)
+    python seed_demo.py       (rebuild the demonstration data)
     python -m pytest
     python -m pytest tests/test_validation.py -v
 

@@ -270,3 +270,26 @@ def total_amount_cents(connection: sqlite3.Connection, conditions: ExpenseFilter
     return connection.execute(
         f"SELECT COALESCE(SUM(amount_cents), 0) FROM expenses {where}", values
     ).fetchone()[0]
+
+
+def insert_expenses(
+    connection: sqlite3.Connection, rows: list[tuple[str, str, int, str | None]]
+) -> None:
+    """Save many (date, category, amount_cents, description) rows in one transaction.
+
+    If any row breaks a constraint, none of them are saved.
+    """
+    with connection:
+        connection.executemany(
+            "INSERT INTO expenses (date, category, amount_cents, description) "
+            "VALUES (?, ?, ?, ?)",
+            rows,
+        )
+
+
+def has_budgets(connection: sqlite3.Connection) -> bool:
+    """Return whether at least one weekly budget is stored."""
+    return connection.execute(
+        "SELECT EXISTS (SELECT 1 FROM weekly_budgets)"
+    ).fetchone()[0] == 1
+

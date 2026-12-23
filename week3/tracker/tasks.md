@@ -328,6 +328,32 @@ selected before the future expense date is refused.
   - Menu: options 5, 6 and 9 are shown; 7 and 8 stay hidden until
     Features 4 and 5.
 
+## Demonstration mode
+
+Owner for this coursework: AI-assisted, requested by the student before
+the manual testing of Feature 3. Not a spec feature.
+
+| Done | Task | Status |
+|---|---|---|
+| [x] | D.1 `seed_demo.py`, `python main.py --demo`, `DEMO.md` | Implemented test-first; approved by the student (2026-12-23) |
+
+- **Files:** `seed_demo.py` (new), `DEMO.md` (new),
+  `tests/test_seed_demo.py` (new), `main.py`, `cli.py`, `database.py`
+- **What it does:** 300 reproducible, fictional expenses over the previous
+  12 weeks (all nine categories), and 12 weekly budgets that cover every
+  budget status, weeks without a budget and weeks without expenses.
+  Everything is stored in `demo_expenses.db`. `DEMO.md` lists the expected
+  total for every week.
+- **Safety:** `--demo` never opens `expenses.db`. `seed_demo.py` refuses
+  to write to any file not named `demo_expenses.db`, and refuses to add
+  demo data to a database that already holds data. Git ignores both
+  database files.
+- **Functions added:** `seed_demo.generate_demo_expenses`,
+  `seed_demo_database`, `create_demo_database`, `main`;
+  `database.insert_expenses` (one transaction) and `has_budgets`;
+  `main.database_path`; `cli.show_demo_overview`; a `demo` flag on
+  `cli.run_menu`.
+
 # Backlog (deferred; do not implement yet)
 
 ### Batch Expense Management
