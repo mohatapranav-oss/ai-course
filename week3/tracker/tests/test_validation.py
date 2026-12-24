@@ -302,3 +302,14 @@ def test_category_names_are_written_only_in_validation_py():
         for name in CATEGORIES:
             for quoted in (f'"{name}"', f"'{name}'"):
                 assert quoted not in source, f"{module.name} retypes the category {quoted}"
+
+
+# ---------------------------------------------------------------------------
+# Feature 4: the category left out of "largest purchase"
+# ---------------------------------------------------------------------------
+
+def test_groceries_constant_names_a_real_category():
+    import validation
+
+    assert validation.GROCERIES == "Groceries"
+    assert validation.GROCERIES in CATEGORIES

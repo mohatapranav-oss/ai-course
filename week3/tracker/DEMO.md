@@ -80,6 +80,31 @@ Notes:
 3. **Rounding half up:** week -12 is $150.00 of $240.00 = 62.5%, shown as
    63%.
 
+## Expected largest non-grocery purchase (option 7)
+
+Groceries are never counted. When purchases tie, all of them are shown,
+oldest first.
+
+| Weeks from now | Week starting | Largest non-grocery purchase |
+|---|---|---|
+| +1 | 2026-12-28 | none (no expenses) |
+| 0 | 2026-12-21 | 2026-12-21, Education, $23.53, Textbook |
+| -1 | 2026-12-14 | 2026-12-15, Shopping, $11.75, Gift for a friend |
+| -2 | 2026-12-07 | 2026-12-13, Eating out, $12.87, Lunch with friends |
+| -3 | 2026-11-30 | 2026-12-06, Gym and fitness, $13.45, Sports drink |
+| -4 | 2026-11-23 | **Tie at $14.50:** 2026-11-23, Outings and entertainment, Museum entry; and 2026-11-29, Gym and fitness, Swim entry |
+| -5 | 2026-11-16 | 2026-11-22, Other, $11.55, Postage |
+| -6 | 2026-11-09 | none (no expenses) |
+| -7 | 2026-11-02 | 2026-11-05, Household essentials, $15.52, Toilet paper |
+| -8 | 2026-10-26 | none (no expenses) |
+| -9 | 2026-10-19 | 2026-10-25, Other, $11.11, Haircut |
+| -10 | 2026-10-12 | 2026-10-13, Outings and entertainment, $16.40, Concert |
+| -11 | 2026-10-05 | **Tie at $11.85:** 2026-10-05, Shopping, Gift for a friend; and 2026-10-05, Education, (no description) |
+| -12 | 2026-09-28 | 2026-10-03, Gym and fitness, $8.08, (no description) |
+
+The demonstration data has no week with only groceries. To see that
+message, follow step 6 below.
+
 ## How to verify in the app
 
 1. Run `python main.py --demo`. Check the demonstration banner.
@@ -89,4 +114,9 @@ Notes:
 4. To count a week's expenses, choose **2**, then **2** (search by date
    range), and enter that week's Monday and Sunday. The results show the
    number of matching expenses.
-5. To start again with the original data, run `python seed_demo.py`.
+5. Choose **7** for the largest non-grocery purchase of the selected week,
+   and compare it with the table above. Try weeks -4 and -11 for ties.
+6. To see the "only groceries" message: choose **9** and type `2026-11-10`
+   (week -6, which has no expenses). Then choose **1** to add a Groceries
+   expense dated `2026-11-10`, and choose **7**.
+7. To start again with the original data, run `python seed_demo.py`.

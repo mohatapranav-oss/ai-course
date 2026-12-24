@@ -780,3 +780,62 @@ def test_budgets_survive_a_restart(tmp_path):
         assert database.get_budget(conn, "2026-12-21") == 30000
     finally:
         conn.close()
+
+
+# ---------------------------------------------------------------------------
+# Feature 4: largest expenses, leaving one category out
+# ---------------------------------------------------------------------------
+
+def test_largest_expenses_leaves_out_the_excluded_category(connection, varied):
+    a, b, c, d, e = varied
+    # Shopping 9999 is the largest; Groceries are left out anyway.
+    assert ids_of(database.largest_expenses(connection, ExpenseFilter(), "Groceries")) == [e]
+
+
+def test_largest_expenses_ignores_a_larger_excluded_expense(connection, varied):
+    a, b, c, d, e = varied
+    january = ExpenseFilter(date_from="2025-12-31", date_to="2026-01-31")
+    # Groceries 1000 on 2025-12-31 is larger than Transport 450 but excluded.
+    assert ids_of(database.largest_expenses(connection, january, "Groceries")) == [c]
+    # Excluding Shopping instead makes Groceries 5000 the largest overall.
+    assert ids_of(database.largest_expenses(connection, ExpenseFilter(), "Shopping")) == [d]
+
+
+def test_largest_expenses_returns_every_tie_oldest_first(connection):
+    later = database.insert_expense(connection, "2026-12-23", "Transport", 3000, "Taxi")
+    other = database.insert_expense(connection, "2026-12-21", "Shopping", 2999, "Shoes")
+    first = database.insert_expense(connection, "2026-12-21", "Education", 3000, "Book")
+    same_day = database.insert_expense(connection, "2026-12-21", "Other", 3000, None)
+    rows = database.largest_expenses(connection, ExpenseFilter(), "Groceries")
+    assert ids_of(rows) == [first, same_day, later]     # by date, then by ID
+    assert other not in ids_of(rows)
+
+
+def test_largest_expenses_rows_hold_every_field(connection):
+    new_id = database.insert_expense(connection, "2026-12-21", "Other", 1234, None)
+    [row] = database.largest_expenses(connection, ExpenseFilter(), "Groceries")
+    assert (row["id"], row["date"], row["category"], row["amount_cents"], row["description"]) \
+        == (new_id, "2026-12-21", "Other", 1234, None)
+
+
+def test_largest_expenses_is_empty_when_only_the_excluded_category_matches(connection):
+    database.insert_expense(connection, "2026-12-21", "Groceries", 5000, None)
+    assert database.largest_expenses(connection, ExpenseFilter(), "Groceries") == []
+
+
+def test_largest_expenses_is_empty_when_nothing_matches(connection, varied):
+    after = ExpenseFilter(date_from="2027-01-01")
+    assert database.largest_expenses(connection, after, "Groceries") == []
+
+
+def test_largest_expenses_on_an_empty_database(connection):
+    assert database.largest_expenses(connection, ExpenseFilter(), "Groceries") == []
+
+
+def test_largest_expenses_uses_max_in_sqlite(connection, varied):
+    statements: list[str] = []
+    connection.set_trace_callback(statements.append)
+    database.largest_expenses(connection, ExpenseFilter(), "Groceries")
+    connection.set_trace_callback(None)
+    assert len(statements) == 1                          # one query, not a Python loop
+    assert "MAX(" in statements[0].upper()

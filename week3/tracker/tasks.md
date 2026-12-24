@@ -328,6 +328,44 @@ selected before the future expense date is refused.
   - Menu: options 5, 6 and 9 are shown; 7 and 8 stay hidden until
     Features 4 and 5.
 
+# Feature 4: Largest Non-Grocery Purchase
+
+Requirements: `../spec.md`, Feature 4, and menu option 7.
+Owner for this coursework: AI-assisted (tests and implementation), student
+review and approval.
+
+| Done | Task | Status |
+|---|---|---|
+| [x] | 4.1 Tests first | Reviewed and run by the student; decisions approved (2026-12-23) |
+| [x] | 4.2 `database.largest_expenses` (MAX, one query) | Implemented; approved by the student (2026-12-24) |
+| [x] | 4.3 `analysis.largest_non_grocery_purchases` and `validation.GROCERIES` | Implemented; approved by the student (2026-12-24) |
+| [x] | 4.4 `cli.py`: option 7 | Implemented; approved by the student (2026-12-24) |
+
+**Status (2026-12-24):** Feature 4 is complete. All 64 Feature 4 tests
+pass with no regressions, and the student ran pytest and manually tested
+option 7 in demonstration mode before approving it.
+
+- **Tests:** `tests/test_database.py`, `tests/test_analysis.py` (its own
+  Feature 4 section), `tests/test_validation.py`, `tests/test_cli.py` and
+  `tests/test_seed_demo.py` (demonstration mode).
+- **Decisions in the tests (approved by the student on 2026-12-23):**
+  - The week is the selected Monday-to-Sunday week, through
+    `budgets.week_start`/`week_end` and the existing `ExpenseFilter`.
+  - `validation.GROCERIES` names the excluded category, checked against
+    `CATEGORIES`, so no other file retypes "Groceries".
+  - Tied purchases are all shown, oldest first (by date, then ID), under
+    "N purchases share the largest amount of $X".
+  - Each purchase shows labelled lines: Description (or "(no
+    description)"), Category, Date and Amount.
+  - A week with no non-grocery purchases (no expenses, or only groceries)
+    says "No non-grocery purchases were recorded in the week ...". With
+    only groceries it adds "Grocery purchases are not included".
+  - Option 7 asks no questions; option 9 chooses the week.
+- **Menu test changes (because option 7 now exists):**
+  `test_menu_shows_the_budget_options_only` no longer checks that option 7
+  is hidden (it still checks that option 8 is), and
+  `test_unbuilt_options_are_invalid` now checks "8" and "11" instead of "7".
+
 ## Demonstration mode
 
 Owner for this coursework: AI-assisted, requested by the student before

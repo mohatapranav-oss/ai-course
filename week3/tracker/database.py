@@ -293,3 +293,30 @@ def has_budgets(connection: sqlite3.Connection) -> bool:
         "SELECT EXISTS (SELECT 1 FROM weekly_budgets)"
     ).fetchone()[0] == 1
 
+
+# ---------------------------------------------------------------------------
+# Largest purchase (Feature 4)
+# ---------------------------------------------------------------------------
+
+def largest_expenses(
+    connection: sqlite3.Connection, conditions: ExpenseFilter, excluded_category: str
+) -> list[sqlite3.Row]:
+    """Return every matching expense that has the largest amount.
+
+    Expenses in excluded_category are ignored. Ties are all returned, oldest
+    first (by date, then ID). Returns [] if no expense qualifies.
+
+    One query: the WITH part picks the eligible expenses once (reusing the
+    search filter, so a week uses the date index), and MAX finds the top
+    amount among them.
+    """
+    where, values = _where_clause(conditions)
+    where += (" AND " if where else "WHERE ") + "category <> ?"
+    return connection.execute(
+        "WITH eligible AS ("
+        f"SELECT id, date, category, amount_cents, description FROM expenses {where}) "
+        "SELECT id, date, category, amount_cents, description FROM eligible "
+        "WHERE amount_cents = (SELECT MAX(amount_cents) FROM eligible) "
+        "ORDER BY date ASC, id ASC",
+        [*values, excluded_category],
+    ).fetchall()

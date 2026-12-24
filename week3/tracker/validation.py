@@ -20,6 +20,11 @@ CATEGORIES: tuple[str, ...] = (
     "Other",
 )
 
+# The category left out of "largest non-grocery purchase" (Feature 4).
+GROCERIES = "Groceries"
+if GROCERIES not in CATEGORIES:
+    raise RuntimeError("GROCERIES must be one of CATEGORIES.")
+
 MAX_AMOUNT_CENTS = 100_000_000  # $1,000,000.00
 
 # One or more digits, optionally followed by a point and one or two digits.

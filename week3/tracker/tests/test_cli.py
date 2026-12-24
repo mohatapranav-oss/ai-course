@@ -1209,11 +1209,14 @@ def test_menu_shows_the_budget_options_only(connection, today, type_inputs, caps
     for text in ["5. Set or update weekly budget", "6. View weekly budget summary",
                  "9. Select a week"]:
         assert text in menu
-    # Features 4 and 5 are not working yet, so they are not shown.
-    assert "7." not in menu and "8." not in menu
+    # Option 7 has its own menu test: test_menu_shows_the_largest_purchase_option.
+    # Feature 5 is not working yet, so option 8 is not shown.
+    assert "8." not in menu
 
 
-@pytest.mark.parametrize("choice", ["7", "8"])
+# Option 8 (Feature 5) is not built yet, and 11 is past the end of the
+# menu. (0, 99, "abc", "" and "1.5" are in test_menu_handles_invalid_choice.)
+@pytest.mark.parametrize("choice", ["8", "11"])
 def test_unbuilt_options_are_invalid(connection, today, type_inputs, capsys, choice):
     type_inputs(choice, EXIT)
     cli.run_menu(connection, today)
@@ -1476,3 +1479,128 @@ def test_budgets_survive_restarting_the_app(tmp_path, today, type_inputs, capsys
     summaries = capsys.readouterr().out.split("Weekly budget summary")[1:]
     assert "$250.00" in summaries[0] and "$40.00" in summaries[0] and "16%" in summaries[0]
     assert "$300.00" in summaries[1]
+
+
+# ---------------------------------------------------------------------------
+# Feature 4: largest non-grocery purchase (option 7)
+# ---------------------------------------------------------------------------
+
+LARGEST = "7"
+LARGEST_WEEK = "Monday 2026-12-21 to Sunday 2026-12-27"
+LARGEST_HEADING = "Largest non-grocery purchase for the week"
+
+
+def largest_screens(output: str) -> list[str]:
+    """The text of each option 7 screen, in order."""
+    return [part.split("Personal Expense Tracker")[0]
+            for part in output.split(LARGEST_HEADING)[1:]]
+
+
+def test_menu_shows_the_largest_purchase_option(connection, today, type_inputs, capsys):
+    type_inputs(EXIT)
+    cli.run_menu(connection, today)
+    assert "7. View largest non-grocery purchase" in last_menu(capsys.readouterr().out)
+
+
+def test_largest_purchase_for_the_current_week(connection, today, type_inputs, capsys):
+    database.insert_expense(connection, "2026-12-21", "Groceries", 20000, "Big shop")
+    database.insert_expense(connection, "2026-12-23", "Shopping", 4500, "Shoes")
+    database.insert_expense(connection, "2026-12-22", "Transport", 450, "Bus fare")
+    type_inputs(LARGEST, EXIT)
+
+    cli.run_menu(connection, today)
+
+    [screen] = largest_screens(capsys.readouterr().out)
+    assert LARGEST_WEEK in screen
+    for shown in ["Shoes", "Shopping", "2026-12-23", "$45.00"]:   # description,
+        assert shown in screen                                     # category, date, amount
+    for hidden in ["Big shop", "$200.00", "Bus fare"]:
+        assert hidden not in screen
+
+
+def test_largest_purchase_labels_each_detail(connection, today, type_inputs, capsys):
+    database.insert_expense(connection, "2026-12-23", "Shopping", 4500, "Shoes")
+    type_inputs(LARGEST, EXIT)
+    cli.run_menu(connection, today)
+    [screen] = largest_screens(capsys.readouterr().out)
+    for label in ["Description:", "Category:", "Date:", "Amount:"]:
+        assert label in screen
+
+
+def test_largest_purchase_without_a_description(connection, today, type_inputs, capsys):
+    database.insert_expense(connection, "2026-12-23", "Other", 700, None)
+    type_inputs(LARGEST, EXIT)
+    cli.run_menu(connection, today)
+    [screen] = largest_screens(capsys.readouterr().out)
+    assert "(no description)" in screen and "$7.00" in screen
+
+
+def test_tied_largest_purchases_are_all_shown(connection, today, type_inputs, capsys):
+    database.insert_expense(connection, "2026-12-24", "Shopping", 5000, "Jacket")
+    database.insert_expense(connection, "2026-12-21", "Education", 5000, "Course fee")
+    database.insert_expense(connection, "2026-12-22", "Transport", 4999, "Train pass")
+    type_inputs(LARGEST, EXIT)
+
+    cli.run_menu(connection, today)
+
+    [screen] = largest_screens(capsys.readouterr().out)
+    assert "2 purchases share the largest amount of $50.00" in screen
+    assert screen.index("Course fee") < screen.index("Jacket")    # oldest first
+    assert "Train pass" not in screen
+
+
+def test_week_with_only_groceries(connection, today, type_inputs, capsys):
+    database.insert_expense(connection, "2026-12-21", "Groceries", 8000, "Weekly shop")
+    type_inputs(LARGEST, EXIT)
+    cli.run_menu(connection, today)
+    [screen] = largest_screens(capsys.readouterr().out)
+    assert f"No non-grocery purchases were recorded in the week {LARGEST_WEEK}." in screen
+    assert "Grocery purchases are not included" in screen
+    assert "Weekly shop" not in screen
+
+
+def test_week_with_no_expenses(connection, today, type_inputs, capsys):
+    database.insert_expense(connection, "2026-12-14", "Shopping", 9999, "Last week")
+    type_inputs(LARGEST, EXIT)
+    cli.run_menu(connection, today)
+    output = capsys.readouterr().out
+    [screen] = largest_screens(output)
+    assert f"No non-grocery purchases were recorded in the week {LARGEST_WEEK}." in screen
+    assert "Last week" not in screen
+    assert "invalid" not in output.lower()
+
+
+def test_largest_purchase_in_a_historical_week(connection, today, type_inputs, capsys):
+    database.insert_expense(connection, "2025-06-10", "Gym and fitness", 6000, "Membership")
+    database.insert_expense(connection, "2026-12-21", "Shopping", 9999, "This week")
+    type_inputs(SELECT_WEEK, "2025-06-15", LARGEST, EXIT)
+
+    cli.run_menu(connection, today)
+
+    [screen] = largest_screens(capsys.readouterr().out)
+    assert "Monday 2025-06-09 to Sunday 2025-06-15" in screen
+    assert "Membership" in screen and "$60.00" in screen
+    assert "This week" not in screen
+
+
+def test_largest_purchase_follows_adds_edits_and_deletes(connection, today, type_inputs, capsys):
+    first = database.insert_expense(connection, "2026-12-21", "Transport", 1000, "Train")
+    type_inputs(
+        LARGEST,
+        ADD, "2026-12-22", "7", "15.00", "Shirt",            # Shopping $15.00
+        LARGEST,
+        EDIT, "2026-12-21", str(first), "", "", "20", "",    # Train $10 -> $20
+        LARGEST,
+        DELETE, "2026-12-21", str(first), "y",               # delete the Train
+        LARGEST,
+        EXIT,
+    )
+
+    cli.run_menu(connection, today)
+
+    screens = largest_screens(capsys.readouterr().out)
+    assert len(screens) == 4
+    assert "Train" in screens[0] and "$10.00" in screens[0]
+    assert "Shirt" in screens[1] and "$15.00" in screens[1] and "Train" not in screens[1]
+    assert "Train" in screens[2] and "$20.00" in screens[2] and "Shirt" not in screens[2]
+    assert "Shirt" in screens[3] and "Train" not in screens[3]

@@ -13,6 +13,7 @@ from collections.abc import Callable
 from datetime import date
 from typing import TypeVar
 
+import analysis
 import budgets
 import database
 import search
@@ -34,6 +35,7 @@ T = TypeVar("T")
 EXIT_CHOICE = "10"
 CANCEL = "0"
 NO_DESCRIPTION = "(no description)"
+LARGEST_HEADING = "Largest non-grocery purchase for the week"
 DEMO_LABEL = (
     "*** DEMONSTRATION MODE: fictional data from demo_expenses.db. "
     "Your real expenses are not used or changed. ***\n"
@@ -47,9 +49,10 @@ Personal Expense Tracker
   4. Delete expense (choose by date)
   5. Set or update weekly budget
   6. View weekly budget summary
+  7. View largest non-grocery purchase
   9. Select a week (past, current or future)
  10. Exit
-Options 5 and 6 apply to the selected week.
+Options 5, 6 and 7 apply to the selected week.
 Type the number of an option and press Enter."""
 
 
@@ -949,6 +952,43 @@ def show_demo_overview(
 
 
 # ---------------------------------------------------------------------------
+# Largest non-grocery purchase (Feature 4)
+# ---------------------------------------------------------------------------
+
+def _print_purchase(expense: sqlite3.Row) -> None:
+    """Print one purchase as labelled lines."""
+    print(f"  Description: {expense['description'] or NO_DESCRIPTION}")
+    print(f"  Category:    {expense['category']}")
+    print(f"  Date:        {expense['date']}")
+    print(f"  Amount:      {format_cents(expense['amount_cents'])}")
+
+
+def handle_largest_purchase(connection: sqlite3.Connection, selected_week: date) -> None:
+    """Show the selected week's largest non-grocery purchase (all, if tied)."""
+    week = _format_week(selected_week)
+    print(f"\n{LARGEST_HEADING} {week}")
+    purchases = analysis.largest_non_grocery_purchases(connection, selected_week)
+
+    if not purchases:
+        print(f"No non-grocery purchases were recorded in the week {week}.")
+        week_filter = database.ExpenseFilter(
+            date_from=selected_week.isoformat(),
+            date_to=budgets.week_end(selected_week).isoformat(),
+        )
+        if database.count_expenses(connection, week_filter) > 0:
+            print("Grocery purchases are not included, and this week only has groceries.")
+        return
+
+    if len(purchases) > 1:
+        amount = format_cents(purchases[0]["amount_cents"])
+        print(f"{len(purchases)} purchases share the largest amount of {amount}:")
+    for number, expense in enumerate(purchases, start=1):
+        if len(purchases) > 1:
+            print(f"\nPurchase {number} of {len(purchases)}")
+        _print_purchase(expense)
+
+
+# ---------------------------------------------------------------------------
 # Main menu
 # ---------------------------------------------------------------------------
 
@@ -976,6 +1016,7 @@ def run_menu(connection: sqlite3.Connection, today: date, demo: bool = False) ->
         "4": lambda: handle_delete(connection, today),
         "5": lambda: handle_set_budget(connection, selected_week),
         "6": lambda: handle_budget_summary(connection, selected_week),
+        "7": lambda: handle_largest_purchase(connection, selected_week),
         "9": select_week,
     }
     try:
@@ -991,7 +1032,7 @@ def run_menu(connection: sqlite3.Connection, today: date, demo: bool = False) ->
             action = actions.get(choice)
             if action is None:
                 print(
-                    "Invalid choice. Please type 1, 2, 3, 4, 5, 6, 9 or "
+                    "Invalid choice. Please type 1, 2, 3, 4, 5, 6, 7, 9 or "
                     f"{EXIT_CHOICE} and press Enter."
                 )
                 continue

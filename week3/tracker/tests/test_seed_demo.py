@@ -377,3 +377,57 @@ def test_running_seed_demo_rebuilds_and_prints_the_overview(app_paths, capsys):
     for text in ["$236.45", "Budget exceeded", "Approaching limit", "Budget exhausted",
                  "No budget set", "Over by $36.45"]:
         assert text in output
+
+
+# ---------------------------------------------------------------------------
+# Feature 4 in demonstration mode: largest non-grocery purchase
+# ---------------------------------------------------------------------------
+
+def expected_largest(today: date, weeks_from_now: int) -> list[tuple]:
+    """Work out the answer by hand from the generated rows (no SQL)."""
+    start = monday(weeks_from_now, today)
+    end = start + timedelta(days=6)
+    eligible = [row for row in seed_demo.generate_demo_expenses(today)
+                if start.isoformat() <= row[0] <= end.isoformat() and row[1] != "Groceries"]
+    if not eligible:
+        return []
+    top = max(row[2] for row in eligible)
+    return [row for row in eligible if row[2] == top]
+
+
+@pytest.mark.parametrize("weeks_from_now", [row[0] for row in EXPECTED_WEEKS],
+                         ids=lambda weeks: f"week{weeks:+d}")
+def test_demo_largest_purchase_matches_the_generated_data(demo, weeks_from_now):
+    import analysis
+
+    rows = analysis.largest_non_grocery_purchases(demo, monday(weeks_from_now))
+    found = [(row["date"], row["category"], row["amount_cents"], row["description"])
+             for row in rows]
+    assert sorted(found) == sorted(expected_largest(TODAY, weeks_from_now))
+    assert all(row[1] != "Groceries" for row in found)
+
+
+def test_demo_weeks_without_expenses_have_no_largest_purchase(demo):
+    import analysis
+
+    for weeks, *_, in EXPECTED_WEEKS:
+        planned = next(w for w in seed_demo.DEMO_WEEKS if w.weeks_from_now == weeks)
+        if planned.expense_count == 0:
+            assert analysis.largest_non_grocery_purchases(demo, monday(weeks)) == []
+
+
+def test_demo_menu_shows_the_largest_purchase(demo, monkeypatch, capsys):
+    from validation import format_cents
+
+    answers = iter(["7", "10"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
+
+    cli.run_menu(demo, TODAY, demo=True)
+
+    output = capsys.readouterr().out
+    assert "DEMONSTRATION MODE" in output
+    assert "7. View largest non-grocery purchase" in output
+    screen = output.split("Largest non-grocery purchase for the week")[1]
+    for day, category, cents, description in expected_largest(TODAY, 0):
+        assert category in screen and day in screen and format_cents(cents) in screen
+        assert (description or "(no description)") in screen
