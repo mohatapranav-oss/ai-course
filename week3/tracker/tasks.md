@@ -457,7 +457,7 @@ test-first and stops for review before it is committed.
 | Done | Milestone | Status |
 |---|---|---|
 | [x] | W1 Rules, Flask setup, security, layout, themes, demo freshness | Approved by the student with the design system (2026-12-28) |
-| [ ] | W2 Dashboard | Not started |
+| [x] | W2 Dashboard | Manually tested and approved by the student (2026-12-28) |
 | [ ] | W3 Expense table: sorting, paging, filters | Not started |
 | [ ] | W4 View, add, edit and delete | Not started |
 | [ ] | W5 Budgets (including Copy Previous Budget) and Analytics | Not started |

@@ -1,0 +1,69 @@
+"""Gather one week's figures for the dashboard.
+
+Every number comes from the existing budgets, analysis and database
+functions; nothing is calculated a second way here or in JavaScript.
+"""
+
+import sqlite3
+from datetime import date, timedelta
+
+import analysis
+import budgets
+import database
+from database import ExpenseFilter
+from validation import parse_calendar_date
+
+RECENT_LIMIT = 5
+
+STATUS_LOOKS = {
+    budgets.WITHIN_BUDGET: "is-ok",
+    budgets.APPROACHING_LIMIT: "is-warning",
+    budgets.BUDGET_EXHAUSTED: "is-over",
+    budgets.BUDGET_EXCEEDED: "is-over",
+    None: "is-none",
+}
+
+
+def selected_monday(text: str | None, today: date) -> date:
+    """Return the Monday of the requested week; no request means this week.
+
+    Raises ValueError for text that is not a usable date.
+    """
+    if text is None or not text.strip():
+        return budgets.week_start(today)
+    day = date.fromisoformat(parse_calendar_date(text))
+    try:
+        budgets.week_end(day)
+    except OverflowError:
+        raise ValueError("That date is too far in the future.") from None
+    return budgets.week_start(day)
+
+
+def _week_beside(monday: date, weeks: int) -> date | None:
+    """The Monday some weeks away, or None beyond the end of the calendar."""
+    try:
+        other = monday + timedelta(weeks=weeks)
+        budgets.week_end(other)
+    except OverflowError:
+        return None
+    return other
+
+
+def week_figures(connection: sqlite3.Connection, monday: date) -> dict:
+    """Everything the dashboard shows about one Monday-to-Sunday week."""
+    summary = budgets.get_week_summary(connection, monday)
+    week = ExpenseFilter(date_from=summary.week_start, date_to=summary.week_end)
+    spending = analysis.weekly_category_spending(connection, monday)
+    return {
+        "summary": summary,
+        "look": STATUS_LOOKS[summary.status],
+        "spending": spending,
+        "largest_total": max(cents for _, cents in spending.totals),
+        "purchases": analysis.largest_non_grocery_purchases(connection, monday),
+        "count": database.count_expenses(connection, week),
+        "recent": database.search_expenses(connection, week, limit=RECENT_LIMIT),
+        "monday": monday,
+        "sunday": budgets.week_end(monday),
+        "previous": _week_beside(monday, -1),
+        "next": _week_beside(monday, 1),
+    }

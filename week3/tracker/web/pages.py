@@ -3,11 +3,13 @@
 import sqlite3
 from datetime import date
 
-from flask import Blueprint, current_app, g, render_template
+from flask import Blueprint, current_app, g, render_template, request
 
 import budgets
 import database
 from database import ExpenseFilter
+from validation import format_cents
+from web import dashboard
 
 blueprint = Blueprint("pages", __name__)
 
@@ -26,28 +28,52 @@ def close_connection(error: BaseException | None = None) -> None:
         connection.close()
 
 
-def _long_date(day: date) -> str:
+@blueprint.app_template_filter("money")
+def money(cents: int) -> str:
+    return format_cents(cents)
+
+
+@blueprint.app_template_filter("short_date")
+def short_date(day: date | str) -> str:
+    """For example "21 Dec 2026"."""
+    if isinstance(day, str):
+        day = date.fromisoformat(day)
+    return f"{day.day} {day:%b %Y}"
+
+
+@blueprint.app_template_filter("long_date")
+def long_date(day: date) -> str:
     """For example "Monday 21 December 2026"."""
     return f"{day:%A} {day.day} {day:%B %Y}"
 
 
 @blueprint.get("/")
 def home():
+    """The dashboard for the week named by ?week=YYYY-MM-DD (default: this week)."""
     connection = get_connection()
     today = current_app.config["TODAY"]()
-    monday, sunday = budgets.week_start(today), budgets.week_end(today)
-    stored = database.count_expenses(connection, ExpenseFilter())
+    current = budgets.week_start(today)
+
+    problem = None
+    try:
+        monday = dashboard.selected_monday(request.args.get("week"), today)
+    except ValueError as error:
+        monday, problem = current, f"{error} Showing the current week instead."
 
     outdated = False
     if current_app.config["DEMO"]:
-        this_week = ExpenseFilter(date_from=monday.isoformat(), date_to=sunday.isoformat())
+        this_week = ExpenseFilter(
+            date_from=current.isoformat(), date_to=budgets.week_end(current).isoformat()
+        )
         outdated = database.count_expenses(connection, this_week) == 0
 
-    return render_template(
+    page = render_template(
         "home.html",
-        week_start=_long_date(monday),
-        week_end=_long_date(sunday),
-        stored=stored,
+        **dashboard.week_figures(connection, monday),
+        is_current=monday == current,
+        stored=database.count_expenses(connection, ExpenseFilter()),
         database_name=current_app.config["DATABASE_PATH"].name,
         outdated=outdated,
+        problem=problem,
     )
+    return page, 400 if problem else 200

@@ -1,7 +1,26 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="page-header"><h1>Dashboard</h1></div>
+<div class="page-header" data-part="week">
+  <div>
+    <h1>{{ monday.day }} {{ monday.strftime("%b") }} – {{ sunday|short_date }}</h1>
+    <p class="note">{% if is_current %}This week · {% endif %}{{ monday|long_date }} to {{ sunday|long_date }}</p>
+  </div>
+  <div class="week-controls">
+    {% if previous %}<a class="button secondary" href="/?week={{ previous.isoformat() }}">‹ Previous week</a>{% endif %}
+    {% if next %}<a class="button secondary" href="/?week={{ next.isoformat() }}">Next week ›</a>{% endif %}
+    {% if not is_current %}<a class="button quiet" href="/">Go to this week</a>{% endif %}
+    <form class="week-form" method="get" action="/">
+      <label class="visually-hidden" for="week">Any date in the week to show</label>
+      <input class="input" type="date" id="week" name="week" value="{{ monday.isoformat() }}" required>
+      <button type="submit" class="button secondary">Show week</button>
+    </form>
+  </div>
+</div>
+
+{% if problem %}
+<div class="notice is-error" role="alert"><p>{{ problem }}</p></div>
+{% endif %}
 
 {% if outdated %}
 <section class="notice" id="outdated-notice" aria-labelledby="outdated-title">
@@ -14,27 +33,89 @@
 </section>
 {% endif %}
 
-<dl class="facts">
-  <div>
-    <dt>Current week</dt>
-    <dd>{{ week_start }}</dd>
-    <dd class="note">to {{ week_end }}</dd>
-  </div>
-  <div>
-    <dt>Your records</dt>
-    {% if stored %}
-    <dd>{{ "{:,}".format(stored) }} {{ "expense" if stored == 1 else "expenses" }} stored</dd>
-    <dd class="note">Read from {{ database_name }}</dd>
+<div class="summary">
+  <div class="hero {{ look }}" data-part="budget">
+    {% if summary.budget_cents is none %}
+    <div class="hero-label">Spent this week</div>
+    <div class="hero-figure">{{ summary.spent_cents|money }}</div>
+    <p><span class="status">No budget set.</span> <span class="muted">Budgets can be set with the command-line app for now (option 5).</span></p>
     {% else %}
-    <dd>No expenses are stored yet</dd>
-    <dd class="note">Records will be saved in {{ database_name }}</dd>
+    <div class="hero-label">{{ "Left to spend this week" if summary.overspent_cents is none else "Over budget by" }}</div>
+    <div class="hero-figure">{{ (summary.remaining_cents if summary.overspent_cents is none else summary.overspent_cents)|money }}</div>
+    <progress class="meter" max="100" value="{{ [summary.percent_used, 100]|min }}" aria-label="Budget used"></progress>
+    <div class="meter-caption">
+      <span><span class="status">{{ summary.status }}</span> · {{ summary.percent_used }}% used</span>
+      <span><span class="num">{{ summary.spent_cents|money }}</span> spent of <span class="num">{{ summary.budget_cents|money }}</span></span>
+    </div>
     {% endif %}
   </div>
-</dl>
+  <dl class="facts">
+    <div><dt>Expenses in this week</dt><dd class="num">{{ "{:,}".format(count) }}</dd></div>
+    <div><dt>Weekly budget</dt><dd class="num">{{ "None" if summary.budget_cents is none else summary.budget_cents|money }}</dd></div>
+  </dl>
+</div>
 
-<section class="section">
-  <h2>Adding and finding expenses</h2>
-  <p>This first version of the web app does not show spending or let you change expenses yet. For now, use the command-line app:</p>
-  <p><code>python main.py{% if demo %} --demo{% endif %}</code></p>
+<div class="split">
+  <section class="section" data-part="categories">
+    <h2>Spending by category</h2>
+    <div class="bars">
+      {% for name, cents in spending.totals %}
+      <span class="bar-name">{{ name }}</span>
+      <svg preserveAspectRatio="none" viewBox="0 0 100 12" aria-hidden="true">
+        <rect class="track" x="0" y="5" width="100" height="2"/>
+        <rect class="bar" x="0" y="1" height="10" width="{{ [cents * 100 // largest_total, 1]|max if cents else 0 }}"/>
+      </svg>
+      <span class="num">{{ cents|money }}</span>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="section" data-part="largest">
+    <h2>Largest non-grocery purchase</h2>
+    {% if purchases|length > 1 %}
+    <p class="note">{{ purchases|length }} purchases share the largest amount of {{ purchases[0]["amount_cents"]|money }}</p>
+    {% endif %}
+    {% for purchase in purchases %}
+    <div class="purchase">
+      <p>{{ purchase["description"] or "No description" }}</p>
+      <p class="num figure">{{ purchase["amount_cents"]|money }}</p>
+      <p class="note">{{ purchase["category"] }} · {{ purchase["date"]|short_date }}</p>
+    </div>
+    {% else %}
+    <p class="muted">No non-grocery purchases in this week.{% if count %} It only has groceries, which are not included.{% endif %}</p>
+    {% endfor %}
+  </section>
+</div>
+
+<section class="section" data-part="recent">
+  <h2>Recent expenses</h2>
+  {% if recent %}
+  <div class="table-wrap">
+    <table class="table">
+      <colgroup><col class="col-id"><col class="col-date"><col class="col-category"><col><col class="col-amount"></colgroup>
+      <thead><tr><th class="id">ID</th><th>Date</th><th>Category</th><th>Description</th><th class="amount">Amount</th></tr></thead>
+      <tbody>
+        {% for expense in recent %}
+        <tr>
+          <td class="id num">{{ expense["id"] }}</td>
+          <td class="date num">{{ expense["date"]|short_date }}</td>
+          <td class="category">{{ expense["category"] }}</td>
+          <td class="description{{ '' if expense['description'] else ' muted' }}" title="{{ expense['description'] or '' }}">{{ expense["description"] or "No description" }}</td>
+          <td class="amount num">{{ expense["amount_cents"]|money }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="note spaced">Newest {{ recent|length }} of {{ "{:,}".format(count) }} in this week</p>
+  {% else %}
+  <div class="empty"><p>Nothing was spent in this week.</p><p class="muted">Choose another week above.</p></div>
+  {% endif %}
 </section>
+
+<p class="note section">
+  {% if stored %}{{ "{:,}".format(stored) }} {{ "expense" if stored == 1 else "expenses" }} stored in {{ database_name }}.
+  {% else %}No expenses are stored yet. Records will be saved in {{ database_name }}.{% endif %}
+  To add, change or search expenses, use the command-line app for now: <code>python main.py{% if demo %} --demo{% endif %}</code>
+</p>
 {% endblock %}

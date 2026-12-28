@@ -168,6 +168,9 @@ th[aria-sort] .sort { color: var(--text); font-weight: 600; }
 .panel .actions { margin-top: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--border); }
 .push { margin-left: auto; }
 .page-header .actions { margin-top: 0; }
+.week-controls, .week-form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.week-form .input { width: auto; }
+.purchase + .purchase { margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--border); }
 .figure { font-size: var(--t-figure); line-height: 32px; font-weight: 500; }
 .spaced { margin-top: var(--s4); }
 .workspace.has-panel .col-actions { width: 0; }
