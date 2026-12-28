@@ -8,6 +8,7 @@ from flask import Blueprint, current_app, g, render_template, request
 import budgets
 import clock
 import database
+import recycle
 from database import ExpenseFilter
 from validation import format_cents
 from web import dashboard, expense_list
@@ -94,6 +95,23 @@ def home():
 @blueprint.get("/budgets")
 def weekly_budgets():
     return _week_page("budgets.html", _chosen_week())
+
+
+@blueprint.get("/recycle-bin")
+def recycle_bin():
+    now, zone = clock.utc_now(), clock.load_zone()
+    number = request.args.get("page", 1, type=int)
+    page = recycle.get_page(get_connection(), now, min(number, expense_list.LARGEST_ID))
+    items = []
+    for row in page.items:
+        deleted = clock.from_storage(row["deleted_at"])
+        shown = clock.to_local(deleted, zone)
+        items.append({
+            **dict(row),
+            "deleted_label": f"{shown.day} {shown:%B %Y, %H:%M}",
+            "time_left": recycle.time_left(deleted, now),
+        })
+    return render_template("recycle_bin.html", page=page, items=items)
 
 
 @blueprint.get("/settings")

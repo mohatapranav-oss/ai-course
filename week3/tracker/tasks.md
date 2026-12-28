@@ -474,6 +474,18 @@ Requested by the student on 2026-12-28, ahead of the recycle bin.
 |---|---|---|
 | [x] | T1 Audit, `clock.py`, timezone setting, past-midnight sessions | Manually tested and approved by the student (2026-12-28) |
 
+# Milestones 7 to 9
+
+Approved by the student on 2026-12-28; each is reviewed before the next.
+
+| Done | Task | Status |
+|---|---|---|
+| [x] | M7 Recycle bin | Approved by the student (2026-12-28) |
+| [ ] | M8 Bulk addition, selection, editing and deletion | Not started |
+| [ ] | M9 Security and final quality audit | Not started |
+
+Milestone 10 (Windows desktop application) starts only after these.
+
 # Future milestone: Security and Financial Privacy
 
 Do not implement yet. Each item needs the student's approval before it
@@ -554,8 +566,4 @@ conflicting changes are settled, and present these before any code.
   either completes fully or changes nothing.
 
 ### Five-day recycle bin
-- Expiry is 120 elapsed hours after deletion, whatever the timezone: store the
-  deletion time with `clock.to_storage` and check it with `clock.is_expired`.
-- Keep deleted expenses for five days, so they can be restored.
-- Remove them permanently after five days.
-- Needs a database change and separate approval.
+Approved 2026-12-28 as Milestone 7.

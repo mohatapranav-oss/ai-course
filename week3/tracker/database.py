@@ -31,6 +31,26 @@ CREATE TABLE IF NOT EXISTS weekly_budgets (
 )
 """
 
+# Deleted expenses wait here before they are removed for good. bin_id is never
+# reused, so an out-of-date page cannot act on a different item.
+_CREATE_RECYCLE_BIN = """
+CREATE TABLE IF NOT EXISTS recycle_bin (
+    bin_id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    expense_id   INTEGER NOT NULL,
+    date         TEXT    NOT NULL,
+    category     TEXT    NOT NULL,
+    amount_cents INTEGER NOT NULL,
+    description  TEXT,
+    deleted_at   TEXT    NOT NULL
+)
+"""
+
+# A new ID is above every ID in use or still in the bin, so restoring is safe.
+_NEXT_ID = (
+    "(SELECT max(coalesce((SELECT max(id) FROM expenses), 0), "
+    "coalesce((SELECT max(expense_id) FROM recycle_bin), 0)) + 1)"
+)
+
 # Indexes let SQLite find matching expenses without reading the whole table.
 # The date index serves date searches and newest-first browsing; the
 # category index serves category searches already sorted by date.
@@ -79,6 +99,8 @@ def connect(path: str | Path) -> sqlite3.Connection:
     """Open a connection whose rows can be read by column name."""
     connection = sqlite3.connect(path)
     connection.row_factory = sqlite3.Row
+    # Overwrite removed data, so "permanently deleted" is true of the file too.
+    connection.execute("PRAGMA secure_delete = ON")
     return connection
 
 
@@ -91,6 +113,7 @@ def create_tables(connection: sqlite3.Connection) -> None:
     with connection:
         connection.execute(_CREATE_EXPENSES)
         connection.execute(_CREATE_WEEKLY_BUDGETS)
+        connection.execute(_CREATE_RECYCLE_BIN)
         for statement in _CREATE_INDEXES:
             connection.execute(statement)
 
@@ -105,8 +128,8 @@ def insert_expense(
     """Save one expense and return its new ID."""
     with connection:
         cursor = connection.execute(
-            "INSERT INTO expenses (date, category, amount_cents, description) "
-            "VALUES (?, ?, ?, ?)",
+            "INSERT INTO expenses (id, date, category, amount_cents, description) "
+            "VALUES (" + _NEXT_ID + ", ?, ?, ?, ?)",
             (date, category, amount_cents, description),
         )
     return cursor.lastrowid
@@ -399,3 +422,88 @@ def replace_budget(
                 (budget_cents, week_start, expected),
             )
     return cursor.rowcount == 1
+
+
+def recycle_expense(
+    connection: sqlite3.Connection,
+    expense_id: int,
+    deleted_at: str,
+    expected: tuple | None = None,
+) -> bool:
+    """Move one expense to the recycle bin in a single transaction.
+
+    Returns False, changing nothing, if the ID is missing or the expense no
+    longer matches expected.
+    """
+    where = " WHERE id = ?" + ("" if expected is None else _UNCHANGED)
+    values = (expense_id, *(expected or ()))
+    with connection:
+        moved = connection.execute(
+            "INSERT INTO recycle_bin (expense_id, date, category, amount_cents, "
+            "description, deleted_at) SELECT " + _COLUMNS + ", ? FROM expenses" + where,
+            (deleted_at, *values),
+        ).rowcount
+        if moved:
+            connection.execute("DELETE FROM expenses" + where, values)
+    return moved == 1
+
+
+def recycle_totals(connection: sqlite3.Connection) -> tuple[int, int, int]:
+    """(number of items, their total cents, the newest bin ID) in the bin."""
+    return tuple(connection.execute(
+        "SELECT count(*), coalesce(sum(amount_cents), 0), coalesce(max(bin_id), 0) "
+        "FROM recycle_bin"
+    ).fetchone())
+
+
+def list_recycled(
+    connection: sqlite3.Connection, limit: int, offset: int
+) -> list[sqlite3.Row]:
+    return connection.execute(
+        "SELECT bin_id, expense_id, date, category, amount_cents, description, "
+        "deleted_at FROM recycle_bin ORDER BY bin_id DESC LIMIT ? OFFSET ?",
+        (limit, offset),
+    ).fetchall()
+
+
+def restore_recycled(connection: sqlite3.Connection, bin_ids: list[int]) -> int:
+    """Move items back with their original IDs, all or none.
+
+    Raises LookupError if an item has gone, or sqlite3.IntegrityError if an
+    expense already uses its ID. Either way nothing changes.
+    """
+    with connection:
+        for bin_id in bin_ids:
+            added = connection.execute(
+                "INSERT INTO expenses (id, date, category, amount_cents, description) "
+                "SELECT expense_id, date, category, amount_cents, description "
+                "FROM recycle_bin WHERE bin_id = ?",
+                (bin_id,),
+            ).rowcount
+            if not added:
+                raise LookupError(bin_id)
+            connection.execute("DELETE FROM recycle_bin WHERE bin_id = ?", (bin_id,))
+    return len(bin_ids)
+
+
+def delete_recycled(connection: sqlite3.Connection, bin_ids: list[int]) -> int:
+    """Permanently remove the chosen items; return how many were removed."""
+    with connection:
+        return connection.executemany(
+            "DELETE FROM recycle_bin WHERE bin_id = ?", [(each,) for each in bin_ids]
+        ).rowcount
+
+
+def empty_recycle_bin(connection: sqlite3.Connection, newest: int) -> int:
+    with connection:
+        return connection.execute(
+            "DELETE FROM recycle_bin WHERE bin_id <= ?", (newest,)
+        ).rowcount
+
+
+def purge_recycled(connection: sqlite3.Connection, cutoff: str) -> int:
+    """Remove items deleted at or before cutoff (UTC text, same format)."""
+    with connection:
+        return connection.execute(
+            "DELETE FROM recycle_bin WHERE deleted_at <= ?", (cutoff,)
+        ).rowcount

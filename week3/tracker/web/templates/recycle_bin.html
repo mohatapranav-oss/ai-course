@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Recycle Bin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Recycle Bin</h1>
+  {% if page.total %}
+  <div class="actions">
+    <button type="button" class="button quiet danger-text" id="bin-empty" data-newest="{{ page.newest }}">Empty Recycle Bin</button>
+  </div>
+  {% endif %}
+</div>
+<p class="note muted">Deleted expenses stay here for 5 days (120 hours), then they are permanently deleted. They are not counted in any total.</p>
+<p class="error-text" id="bin-error" role="alert" hidden></p>
+
+{% if page.total %}
+<p class="match-summary">
+  <span>{{ "{:,}".format(page.total) }} deleted {{ "expense" if page.total == 1 else "expenses" }}</span>
+  · <strong class="num">{{ page.total_cents|money }}</strong> in total
+</p>
+<div class="bin-toolbar">
+  <label class="check"><input type="checkbox" id="bin-all"> Select all on this page</label>
+  <span class="muted" id="bin-count" role="status">Nothing selected</span>
+  <button type="button" class="button secondary" id="bin-restore" disabled>Restore selected</button>
+  <button type="button" class="button quiet danger-text" id="bin-delete" disabled>Delete selected permanently</button>
+</div>
+
+<ul class="bin-list">
+  {% for item in items %}
+  <li data-bin-id="{{ item.bin_id }}">
+    <input type="checkbox" class="bin-check" aria-label="Select expense {{ item.expense_id }}, {{ item.amount_cents|money }}">
+    <div class="bin-what">
+      <p class="bin-description{{ '' if item.description else ' muted' }}">{{ item.description or "No description" }}</p>
+      <p class="muted">ID {{ item.expense_id }} · {{ item.date|short_date }} · {{ item.category }}</p>
+      <p class="muted">Deleted {{ item.deleted_label }} · {{ item.time_left }} left to restore</p>
+    </div>
+    <p class="bin-amount num">{{ item.amount_cents|money }}</p>
+    <div class="bin-actions">
+      <button type="button" class="button secondary" data-restore>Restore</button>
+      <button type="button" class="button quiet danger-text" data-forever>Delete permanently</button>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+
+{% if page.page_count > 1 %}
+<nav class="pagination" aria-label="Pages">
+  <span class="muted">Page {{ page.number }} of {{ page.page_count }}</span>
+  <div class="pager">
+    {% if page.number > 1 %}<a class="button secondary" href="/recycle-bin?page={{ page.number - 1 }}">Previous</a>
+    {% else %}<span class="button secondary" aria-disabled="true">Previous</span>{% endif %}
+    {% if page.number < page.page_count %}<a class="button secondary" href="/recycle-bin?page={{ page.number + 1 }}">Next</a>
+    {% else %}<span class="button secondary" aria-disabled="true">Next</span>{% endif %}
+  </div>
+</nav>
+{% endif %}
+{% else %}
+<div class="empty">
+  <p>The Recycle Bin is empty.</p>
+  <p class="muted">Expenses you delete can be restored from here for 5 days.</p>
+</div>
+{% endif %}
+
+<dialog id="bin-dialog" aria-labelledby="bin-dialog-title">
+  <h2 id="bin-dialog-title">Delete permanently?</h2>
+  <p id="bin-dialog-text"></p>
+  <p>This cannot be undone.</p>
+  <p class="error-text" id="bin-dialog-error" role="alert" hidden></p>
+  <div class="actions">
+    <button type="button" class="button secondary" id="bin-cancel">Cancel</button>
+    <button type="button" class="button danger" id="bin-confirm">
+      <span class="spinner" aria-hidden="true"></span><span class="button-label">Delete permanently</span>
+    </button>
+  </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='recycle.js') }}" defer></script>{% endblock %}

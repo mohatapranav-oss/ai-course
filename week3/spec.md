@@ -249,7 +249,8 @@ Design decisions:
   changing a CHECK constraint requires rebuilding the table.
 - Transaction dates, categories and amounts are validated
   before every insertion or update.
-- SQLite may reuse the ID of a deleted expense. This is
+- A new expense never takes the ID of one still in the recycle bin.
+  After permanent removal SQLite may reuse an ID. This is
   acceptable because no other table refers to expense IDs.
 
 Indexes:
@@ -435,6 +436,19 @@ These rules apply to both expenses and weekly budgets, and
 to both adding and editing.
 
 Deleting a transaction must require user confirmation.
+
+### Recycle bin
+
+- A deleted expense moves to a recycle bin (table `recycle_bin`) with its
+  ID, date, category, amount, description and the deletion time in UTC.
+- It is left out of searches, totals, budgets, charts and the largest
+  purchase until it is restored with the same ID and date.
+- It is removed permanently 120 elapsed hours after deletion: at startup,
+  before the bin is read, and every minute while the web app runs.
+- In the web app the user can restore or permanently delete one or several,
+  or empty the bin; permanent removal needs confirmation. The command line
+  deletes into the bin but does not list or restore it.
+- Restoring never overwrites or duplicates an expense.
 
 ## 9. Development Approach
 

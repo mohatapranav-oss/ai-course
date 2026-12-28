@@ -10,6 +10,7 @@ from pathlib import Path
 import cli
 import clock
 import database
+import recycle
 import seed_demo
 
 # Beside this file, so the database location does not depend on the folder
@@ -58,6 +59,7 @@ def main(argv: list[str] | None = None) -> None:
     connection = database.connect(path)
     try:
         database.create_tables(connection)
+        recycle.purge_expired(connection, clock.utc_now())
         cli.run_menu(connection, clock.today, demo=arguments.demo)
     finally:
         connection.close()

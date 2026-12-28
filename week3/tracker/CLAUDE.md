@@ -24,6 +24,7 @@ The Git root is two levels up (`ai-course/`). Only change files in
 - `cli.py`: the only file that uses `input()` or `print()`
 - `validation.py`: converts typed text into valid values; defines `CATEGORIES`
 - `expenses.py`: expense rules; calls validation, then database
+- `recycle.py`: the recycle bin (restore, expiry, permanent removal)
 - `search.py`: search criteria, result pages and matching (no SQL)
 - `budgets.py`: week dates and budget calculations
 - `analysis.py`: category totals and largest purchase
@@ -64,8 +65,9 @@ Assume the user has no programming or database knowledge.
 - Never require the user to remember an ID. Show the choices first.
 - Let the user cancel any selection by typing 0, and say so before asking.
 - Show the current values before asking for changes.
-- Before deleting, show the expense, warn that deletion is permanent, and
-  let the user cancel without changing anything.
+- Before deleting, show the expense, explain that it moves to the Recycle Bin
+  for 5 days and is then removed permanently, and let the user cancel.
+  Every deletion goes through `expenses.remove_expense`.
 - Find expenses through Find and Manage Expenses (or by date, then ID).
   Never display or load every expense: the database may hold years of data.
   Show at most 20 results per page.

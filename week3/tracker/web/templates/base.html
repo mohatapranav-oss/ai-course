@@ -49,6 +49,12 @@
         </a>
       </li>
       <li>
+        <a href="/recycle-bin" {% if request.path == '/recycle-bin' %}aria-current="page"{% endif %}>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>
+          Recycle Bin
+        </a>
+      </li>
+      <li>
         <a href="/settings" {% if request.path == '/settings' %}aria-current="page"{% endif %}>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"/></svg>
           Settings
@@ -79,7 +85,7 @@
   {% if demo %}
   <dialog id="regenerate-dialog" aria-labelledby="regenerate-title">
     <h2 id="regenerate-title">Replace the demonstration data?</h2>
-    <p>This permanently replaces the demonstration data with a new set for the current week. Every change you made to the demonstration data will be lost. Your real expenses are not affected.</p>
+    <p>This permanently replaces the demonstration data with a new set for the current week. Every change you made to the demonstration data will be lost, including its Recycle Bin. Your real expenses are not affected.</p>
     <p class="error-text" id="regenerate-error" role="alert" hidden></p>
     <div class="actions">
       <button type="button" class="button secondary" id="regenerate-cancel">Cancel</button>

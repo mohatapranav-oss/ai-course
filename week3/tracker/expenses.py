@@ -5,8 +5,9 @@ ValueError before anything reaches the database.
 """
 
 import sqlite3
-from datetime import date
+from datetime import date, datetime
 
+import clock
 import database
 from validation import (
     clean_description,
@@ -64,11 +65,14 @@ def edit_expense(
 
 
 def remove_expense(
-    connection: sqlite3.Connection, expense_id: int, expected: tuple | None = None
+    connection: sqlite3.Connection,
+    expense_id: int,
+    expected: tuple | None = None,
+    now: datetime | None = None,
 ) -> bool:
-    """Delete an expense; return False if nothing was removed.
+    """Move an expense to the recycle bin; return False if nothing moved.
 
-    Every deletion goes through here, so a recycle bin can be added in one
-    place.
+    Every deletion goes through here.
     """
-    return database.delete_expense(connection, expense_id, expected=expected)
+    deleted_at = clock.to_storage(now or clock.utc_now())
+    return database.recycle_expense(connection, expense_id, deleted_at, expected)

@@ -41,10 +41,18 @@ The first run creates an empty `expenses.db` in this folder.
 |---|---|
 | Dashboard | See a week's budget, spending by category, largest non-grocery purchase and newest expenses; add an expense; set or edit the budget |
 | Expenses | Search, filter and sort every expense; view, add, edit and delete |
+| Recycle Bin | Restore or permanently delete what you deleted |
 | Budgets | Set, edit or copy the budget of any week |
 | Settings | Choose the timezone |
 
-A week runs from Monday to Sunday. Deleting an expense is permanent.
+A week runs from Monday to Sunday.
+
+## Deleting and restoring
+
+Deleting moves an expense to the **Recycle Bin** for 5 days (120 hours). There
+you can restore it, delete it permanently, or empty the bin. Deleted expenses
+are not counted anywhere. The command-line version also deletes into the bin,
+but restoring is done in the web app.
 
 ## Travelling and timezones
 

@@ -44,6 +44,8 @@ never type passwords, card numbers or account numbers into them.
   allowed to load anything from elsewhere, and there is no tracking.
 - Descriptions are shown as plain text, and Flask's debugger is off.
 - Git ignores database files and CSV files.
+- Deleted expenses are removed for good after 5 days, and removed data is
+  overwritten inside the database file (backups and copies are not affected).
 - Demonstration mode opens only the demonstration database.
 
 ## Known limits
@@ -64,7 +66,8 @@ The app does not protect against these. Act on them yourself.
   and do not paste their contents into a chat. Use demonstration data.
 - **GitHub.** This repository is public. Ignore rules do not stop screenshots,
   copied text or forced additions, so check what you commit.
-- **No backup or undo.** Deleting an expense is permanent.
+- **No automatic backup.** A deleted expense can be restored for 5 days only.
+  Deleted expenses stay in the database file until then.
 
 ## Before sharing the app more widely
 

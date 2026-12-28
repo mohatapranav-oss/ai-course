@@ -270,7 +270,7 @@
     byId("delete-cancel").disabled = state;
     deleteButton.classList.toggle("loading", state);
     deleteButton.querySelector(".button-label").textContent =
-      state ? "Deleting…" : "Delete permanently";
+      state ? "Moving…" : "Move to Recycle Bin";
   }
 
   function askToDelete(expense) {

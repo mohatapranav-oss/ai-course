@@ -16,8 +16,10 @@ from typing import TypeVar
 
 import analysis
 import budgets
+import clock
 import charts
 import database
+import recycle
 import search
 from expenses import add_expense, edit_expense, remove_expense
 from search import PAGE_SIZE, ResultsPage, SearchCriteria, check_criteria, describe_criteria
@@ -324,7 +326,10 @@ def _delete_selected_expense(connection: sqlite3.Connection, expense: sqlite3.Ro
     """
     print("\nYou selected this expense:")
     _print_expense_details(expense)
-    print("If you continue, this expense will be permanently deleted. This cannot be undone.")
+    print(
+        "If you continue, this expense moves to the Recycle Bin. You can restore it "
+        "in the web app for 5 days; after that it is permanently deleted."
+    )
     if not confirm(
         "Delete this expense? Type y and press Enter to delete it, "
         "or press Enter without typing anything to cancel: "
@@ -332,7 +337,7 @@ def _delete_selected_expense(connection: sqlite3.Connection, expense: sqlite3.Ro
         print("Cancelled. The expense was not deleted.")
         return False
     if remove_expense(connection, expense["id"]):
-        print("Expense deleted.")
+        print("Expense deleted. It is in the Recycle Bin for 5 days.")
         return True
     print("That expense no longer exists. Nothing was deleted.")
     return False
@@ -1071,6 +1076,7 @@ def run_menu(
     }
     try:
         while True:
+            recycle.purge_expired(connection, clock.utc_now())
             week = budgets.week_start(_current(today))
             if week != current_week:  # a new week began while the app was open
                 if selected_week == current_week:

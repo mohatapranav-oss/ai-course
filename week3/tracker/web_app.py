@@ -8,12 +8,14 @@ Press Ctrl+C in the terminal to stop it.
 
 import argparse
 import socket
+import threading
 from collections.abc import Callable
 from datetime import date
 
 from flask import Flask
 
 import clock
+import recycle
 import main as command_line
 import seed_demo
 from web import create_app
@@ -61,7 +63,14 @@ def main(argv: list[str] | None = None) -> None:
             "tracker. Close that copy first (press Ctrl+C in its window), or start "
             f"this one on another port, for example: --port {arguments.port + 1}"
         )
-    build_app(arguments.demo).run(host=HOST, port=arguments.port, debug=False)
+    app = build_app(arguments.demo)
+    # Empty expired items from the Recycle Bin while the app stays open
+    threading.Thread(
+        target=recycle.purge_repeatedly,
+        args=(app.config["DATABASE_PATH"], threading.Event()),
+        daemon=True,
+    ).start()
+    app.run(host=HOST, port=arguments.port, debug=False)
 
 
 if __name__ == "__main__":

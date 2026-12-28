@@ -171,6 +171,13 @@ when a week has none; otherwise "Edit budget" is secondary. Copying the
 previous budget is offered only on Budgets, names the amount and source week,
 and asks first.
 
+## Recycle Bin page
+
+A list, not the full table: checkbox, description with ID, date, category,
+deletion time and time left, then amount and row actions. Selection covers the
+current page only. Restoring needs no question; permanent removal and emptying
+always ask. On a phone the row actions move under the details.
+
 ## Settings page
 
 One narrow column: the timezone list with Automatic first, a Save button, then
