@@ -1,0 +1,22 @@
+{# The week's budget position, identical on every page that shows it. #}
+<div class="summary">
+  <div class="hero {{ look }}" data-part="budget">
+    {% if summary.budget_cents is none %}
+    <div class="hero-label">Spent this week</div>
+    <div class="hero-figure">{{ summary.spent_cents|money }}</div>
+    <p><span class="status">No budget set.</span></p>
+    {% else %}
+    <div class="hero-label">{{ "Left to spend this week" if summary.overspent_cents is none else "Over budget by" }}</div>
+    <div class="hero-figure">{{ (summary.remaining_cents if summary.overspent_cents is none else summary.overspent_cents)|money }}</div>
+    <progress class="meter" max="100" value="{{ [summary.percent_used, 100]|min }}" aria-label="Budget used"></progress>
+    <div class="meter-caption">
+      <span><span class="status">{{ summary.status }}</span> · {{ summary.percent_used }}% used</span>
+      <span><span class="num">{{ summary.spent_cents|money }}</span> spent of <span class="num">{{ summary.budget_cents|money }}</span></span>
+    </div>
+    {% endif %}
+  </div>
+  <dl class="facts">
+    <div><dt>Expenses in this week</dt><dd class="num">{{ "{:,}".format(count) }}</dd></div>
+    <div><dt>Weekly budget</dt><dd class="num">{{ "None" if summary.budget_cents is none else summary.budget_cents|money }}</dd></div>
+  </dl>
+</div>

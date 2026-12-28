@@ -376,3 +376,26 @@ def largest_expenses(
         "ORDER BY date ASC, id ASC",
         [*values, excluded_category],
     ).fetchall()
+
+
+def replace_budget(
+    connection: sqlite3.Connection, week_start: str, budget_cents: int, expected: int | None
+) -> bool:
+    """Save a week's budget only if it is still `expected` (None: no budget yet).
+
+    Returns whether it was saved.
+    """
+    with connection:
+        if expected is None:
+            cursor = connection.execute(
+                "INSERT INTO weekly_budgets (week_start_date, budget_cents) VALUES (?, ?) "
+                "ON CONFLICT (week_start_date) DO NOTHING",
+                (week_start, budget_cents),
+            )
+        else:
+            cursor = connection.execute(
+                "UPDATE weekly_budgets SET budget_cents = ? "
+                "WHERE week_start_date = ? AND budget_cents = ?",
+                (budget_cents, week_start, expected),
+            )
+    return cursor.rowcount == 1

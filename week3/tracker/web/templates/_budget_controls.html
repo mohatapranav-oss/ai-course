@@ -1,0 +1,34 @@
+{# Set, edit and (on the Budgets page) copy buttons, with their dialogs. #}
+<div class="actions budget-actions">
+  <button type="button" class="button {{ 'primary' if summary.budget_cents is none else 'secondary' }}" data-set-budget data-week="{{ summary.week_start }}" data-seen="{{ '' if summary.budget_cents is none else summary.budget_cents }}" data-amount="{{ '' if summary.budget_cents is none else (summary.budget_cents|money)[1:] }}" data-week-label="{{ monday|short_date }} to {{ sunday|short_date }}">{{ "Set budget" if summary.budget_cents is none else "Edit budget" }}</button>
+  {% if copy_from and offer_copy %}
+  <button type="button" class="button secondary" data-copy-budget data-week="{{ summary.week_start }}" data-from-week="{{ copy_from[0] }}" data-cents="{{ copy_from[1] }}" data-amount="{{ copy_from[1]|money }}" data-from-label="{{ copy_from[0]|short_date }}">Copy previous budget</button>
+  <span class="note">{{ copy_from[1]|money }}, from the week of {{ copy_from[0]|short_date }}</span>
+  {% endif %}
+</div>
+
+<dialog id="budget-dialog" aria-labelledby="budget-title">
+  <h2 id="budget-title">Weekly budget</h2>
+  <form id="budget-form" method="dialog" autocomplete="off" novalidate>
+    <p class="note" id="budget-week"></p>
+    <div class="field">
+      <label for="budget-amount">Budget (AUD)</label>
+      <input class="input num" type="text" id="budget-amount" inputmode="decimal" autocomplete="off">
+      <span class="error-text" id="budget-error" role="alert" hidden></span>
+    </div>
+    <div class="actions">
+      <button type="button" class="button secondary" id="budget-cancel">Cancel</button>
+      <button type="submit" class="button primary" id="budget-save"><span class="spinner" aria-hidden="true"></span><span class="button-label">Save budget</span></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="copy-dialog" aria-labelledby="copy-title">
+  <h2 id="copy-title">Copy the previous budget?</h2>
+  <p id="copy-text"></p>
+  <p class="error-text" id="copy-error" role="alert" hidden></p>
+  <div class="actions">
+    <button type="button" class="button secondary" id="copy-cancel">Cancel</button>
+    <button type="button" class="button primary" id="copy-confirm"><span class="spinner" aria-hidden="true"></span><span class="button-label">Copy budget</span></button>
+  </div>
+</dialog>

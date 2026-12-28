@@ -1,0 +1,22 @@
+{# Week heading and navigation. heading is the page name; path is its address. #}
+<div class="page-header" data-part="week">
+  <div>
+    {% set days = monday.day ~ " " ~ monday.strftime("%b") ~ " – " ~ (sunday|short_date) %}
+    <h1>{{ heading or days }}</h1>
+    <p class="note">{% if is_current %}This week · {% endif %}{% if heading %}{{ days }} · {% endif %}{{ monday|long_date }} to {{ sunday|long_date }}</p>
+  </div>
+  <div class="week-controls">
+    {% if add_button %}<button type="button" class="button primary" data-add-expense data-today="{{ today }}">+ Add expense</button>{% endif %}
+    {% if previous %}<a class="button secondary" href="{{ path }}?week={{ previous.isoformat() }}">‹ Previous week</a>{% endif %}
+    {% if next %}<a class="button secondary" href="{{ path }}?week={{ next.isoformat() }}">Next week ›</a>{% endif %}
+    {% if not is_current %}<a class="button quiet" href="{{ path }}">Go to this week</a>{% endif %}
+    <form class="week-form" method="get" action="{{ path }}" autocomplete="off">
+      <label class="visually-hidden" for="week">Any date in the week to show</label>
+      <input class="input" type="date" id="week" name="week" value="{{ monday.isoformat() }}" autocomplete="off" required>
+      <button type="submit" class="button secondary">Show week</button>
+    </form>
+  </div>
+</div>
+{% if problem %}
+<div class="notice is-error" role="alert"><p>{{ problem }}</p></div>
+{% endif %}

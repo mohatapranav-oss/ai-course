@@ -54,6 +54,20 @@ def weekly_category_spending(connection: sqlite3.Connection, day: date) -> Categ
     )
 
 
+def share_of_total(cents: int, total_cents: int) -> str | None:
+    """One amount as a percentage of a total, to one decimal place.
+
+    Whole-number arithmetic, rounded half up. None when there is no total.
+    A small amount is never shown as "0.0%".
+    """
+    if total_cents == 0:
+        return None
+    tenths = (cents * 2000 + total_cents) // (total_cents * 2)
+    if cents and tenths == 0:
+        return "Less than 0.1%"
+    return f"{tenths // 10}.{tenths % 10}%"
+
+
 # ---------------------------------------------------------------------------
 # Largest non-grocery purchase (Feature 4)
 # ---------------------------------------------------------------------------

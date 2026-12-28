@@ -47,18 +47,31 @@ def long_date(day: date) -> str:
     return f"{day:%A} {day.day} {day:%B %Y}"
 
 
-@blueprint.get("/")
-def home():
-    """The dashboard for the week named by ?week=YYYY-MM-DD (default: this week)."""
-    connection = get_connection()
+def _chosen_week() -> dict:
+    """The week named by ?week=YYYY-MM-DD (default: this week) and its figures."""
     today = current_app.config["TODAY"]()
     current = budgets.week_start(today)
-
     problem = None
     try:
         monday = dashboard.selected_monday(request.args.get("week"), today)
     except ValueError as error:
         monday, problem = current, f"{error} Showing the current week instead."
+    return {
+        **dashboard.week_figures(get_connection(), monday),
+        "is_current": monday == current,
+        "problem": problem,
+    }
+
+
+def _week_page(template: str, week: dict, **more):
+    return render_template(template, **week, **more), 400 if week["problem"] else 200
+
+
+@blueprint.get("/")
+def home():
+    """The dashboard."""
+    connection = get_connection()
+    current = budgets.week_start(current_app.config["TODAY"]())
 
     outdated = False
     if current_app.config["DEMO"]:
@@ -67,16 +80,19 @@ def home():
         )
         outdated = database.count_expenses(connection, this_week) == 0
 
-    page = render_template(
-        "home.html",
-        **dashboard.week_figures(connection, monday),
-        is_current=monday == current,
+    week = _chosen_week()
+    return _week_page(
+        "home.html", week,
+        chart=dashboard.chart_data(week),
         stored=database.count_expenses(connection, ExpenseFilter()),
         database_name=current_app.config["DATABASE_PATH"].name,
         outdated=outdated,
-        problem=problem,
     )
-    return page, 400 if problem else 200
+
+
+@blueprint.get("/budgets")
+def weekly_budgets():
+    return _week_page("budgets.html", _chosen_week())
 
 
 @blueprint.get("/expenses")

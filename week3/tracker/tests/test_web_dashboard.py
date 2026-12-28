@@ -4,6 +4,7 @@ Expected figures for the demonstration weeks come from DEMO.md, whose
 dates are for a build on 2026-12-22 (the fixed TODAY used by the tests).
 """
 
+import json
 import re
 
 import pytest
@@ -177,24 +178,24 @@ def test_typed_week_is_never_echoed_as_html(client):
 
 def test_every_category_is_listed_with_its_total(client):
     chart = section(dashboard(client, "2026-12-14"), "categories")
-    names = re.findall(r'class="bar-name">([^<]+)<', chart)
-    amounts = re.findall(r'class="num">([^<]+)<', chart)
+    names = re.findall(r'<a href="/expenses[^"]*">([^<]+)</a>', chart)
+    amounts = re.findall(r'class="amount num">(\$[^<]+)<', chart)
 
     assert names == list(CATEGORIES)
     assert amounts == ["$18.89", "$19.01", "$31.15", "$13.26", "$23.13",
                        "$10.64", "$30.02", "$48.26", "$45.64"]
 
 
-def test_bar_lengths_are_relative_to_the_largest_category(empty_file):
+def test_chart_is_given_the_exact_category_totals(empty_file):
     add(empty_file, "2026-12-21", CATEGORIES[0], 100_000)
     add(empty_file, "2026-12-21", CATEGORIES[1], 25_000)
     add(empty_file, "2026-12-21", CATEGORIES[2], 1)
 
     chart = section(dashboard(make_client(empty_file)), "categories")
-    widths = [int(w) for w in re.findall(r'class="bar" [^>]*width="(\d+)"', chart)]
+    data = json.loads(re.search(r'id="chart-data">(.*?)</script>', chart, re.S)[1])
 
-    # a tiny amount still shows a sliver; nothing spent shows no bar
-    assert widths == [100, 25, 1, 0, 0, 0, 0, 0, 0]
+    assert data["cents"] == [100_000, 25_000, 1, 0, 0, 0, 0, 0, 0]
+    assert data["amounts"][:3] == ["$1000.00", "$250.00", "$0.01"]
 
 
 # Largest non-grocery purchase
@@ -273,5 +274,5 @@ def test_viewing_the_dashboard_changes_nothing(demo_data):
 def test_no_buttons_for_features_that_do_not_exist_yet(client):
     page = dashboard(client)
 
-    for label in ("Set budget", "Copy previous"):
+    for label in ("Copy previous",):
         assert label not in page

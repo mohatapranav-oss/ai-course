@@ -319,6 +319,11 @@ browser. It is served only to the same computer (127.0.0.1), works without
 an internet connection, and uses the same database and Python rules as the
 command-line interface, which remains available.
 
+The web Dashboard shows the week's analytics: an interactive chart of
+spending by category, each category's share of the total and the largest
+non-grocery purchase. There is no separate Analytics page. Budgets have
+their own page.
+
 Proposed main menu:
 
 1. Add expense

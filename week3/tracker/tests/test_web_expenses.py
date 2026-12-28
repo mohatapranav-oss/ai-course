@@ -331,7 +331,7 @@ def test_dashboard_category_opens_that_week_and_category(client):
     page = client.get("/?week=2026-12-14").text
     link = next(
         html.unescape(address)
-        for address, name in re.findall(r'<a href="([^"]*)" class="bar-name">([^<]+)<', page)
+        for address, name in re.findall(r'<a href="(/expenses[^"]*)">([^<]+)</a>', page)
         if name == CATEGORIES[2]
     )
 

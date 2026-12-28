@@ -13,7 +13,7 @@ import analysis
 import budgets
 import database
 from database import ExpenseFilter
-from validation import parse_calendar_date
+from validation import format_cents, parse_calendar_date
 
 RECENT_LIMIT = 5
 
@@ -51,12 +51,31 @@ def _week_beside(monday: date, weeks: int) -> date | None:
     return other
 
 
+def chart_data(figures: dict) -> dict | None:
+    """What the category chart draws; None for a week with no spending."""
+    spending = figures["spending"]
+    if not spending.total_cents:
+        return None
+    return {
+        "labels": [name for name, _ in spending.totals],
+        "cents": [cents for _, cents in spending.totals],
+        "amounts": [format_cents(cents) for _, cents in spending.totals],
+        "shares": figures["shares"],
+        "links": [figures["category_links"][name] for name, _ in spending.totals],
+    }
+
+
 def week_figures(connection: sqlite3.Connection, monday: date) -> dict:
     """Everything the dashboard shows about one Monday-to-Sunday week."""
     summary = budgets.get_week_summary(connection, monday)
     week = ExpenseFilter(date_from=summary.week_start, date_to=summary.week_end)
     spending = analysis.weekly_category_spending(connection, monday)
+    shares = [analysis.share_of_total(cents, spending.total_cents)
+              for _, cents in spending.totals]
     return {
+        "shares": shares,
+        "copy_from": (None if summary.budget_cents is not None
+                      else budgets.previous_budget(connection, monday)),
         "summary": summary,
         "look": STATUS_LOOKS[summary.status],
         "spending": spending,
@@ -65,7 +84,6 @@ def week_figures(connection: sqlite3.Connection, monday: date) -> dict:
                           **{"from": summary.week_start, "to": summary.week_end})
             for name, _ in spending.totals
         },
-        "largest_total": max(cents for _, cents in spending.totals),
         "purchases": analysis.largest_non_grocery_purchases(connection, monday),
         "count": database.count_expenses(connection, week),
         "recent": database.search_expenses(connection, week, limit=RECENT_LIMIT),

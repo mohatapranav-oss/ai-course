@@ -115,6 +115,18 @@ def set_weekly_budget(connection: sqlite3.Connection, day: date, amount_text: st
     return budget_cents
 
 
+def set_budget_if_unchanged(
+    connection: sqlite3.Connection, day: date, amount_text: str, expected_cents: int | None
+) -> bool:
+    """Like set_weekly_budget, but only if the week's budget is still
+    expected_cents (None for no budget). Returns whether it was saved.
+    """
+    budget_cents = parse_amount_to_cents(amount_text)
+    return database.replace_budget(
+        connection, _monday_text(day), budget_cents, expected_cents
+    )
+
+
 def previous_budget(connection: sqlite3.Connection, day: date) -> tuple[str, int] | None:
     """Return (week start, cents) of the most recent budget before this week."""
     row = database.get_latest_budget_before(connection, _monday_text(day))

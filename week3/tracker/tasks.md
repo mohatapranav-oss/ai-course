@@ -460,7 +460,7 @@ test-first and stops for review before it is committed.
 | [x] | W2 Dashboard | Manually tested and approved by the student (2026-12-28) |
 | [x] | W3 Expense table: sorting, paging, filters | Manually tested and approved by the student, with numbered pages, Sort by list, compact phone layout and no field suggestions (2026-12-28) |
 | [x] | W4 View, add, edit and delete | Manually tested and approved by the student (2026-12-28) |
-| [ ] | W5 Budgets (including Copy Previous Budget) and Analytics | Not started |
+| [x] | W5 Budgets (including Copy Previous Budget) and Dashboard analytics | Manually tested and approved by the student (2026-12-28); the separate Analytics page was merged into the Dashboard |
 | [ ] | W6 Demo reset, responsive polish, documentation | Not started |
 
 - Buttons, links and selection checkboxes appear only once they work.

@@ -147,6 +147,12 @@ An error sits under its field, in words, with the typed value kept.
 - The same figures are always available as text.
 - No gradients, 3-D, animation on load or legends for a single series.
 - Money is converted to text by Python, never calculated in JavaScript.
+- The Dashboard's category chart is interactive (Chart.js, stored in
+  `web/static/vendor/`): each bar is labelled with its name and exact amount,
+  pointing shows the share, and selecting a bar opens those expenses. On a
+  touch screen the first tap shows the figure and the second opens them. The
+  table folded under it ("Show as a table"), with category links, amounts
+  and shares, is the keyboard and screen-reader alternative.
 
 ## Budget progress
 
@@ -154,6 +160,16 @@ A thin bar with "percent used" and "spent of budget" in words. Accent for
 "Within budget", amber for "Approaching limit", red for "Budget exhausted"
 and "Budget exceeded". The colour follows the status from Python, never the
 rounded percentage.
+
+## Dashboard analytics and Budgets page
+
+The week heading, navigation and budget position are the same pieces on the
+Dashboard and Budgets pages. There is no separate Analytics page: it
+repeated the Dashboard, so its chart and shares live there (approved
+2026-12-28). "Set budget" is the primary button
+when a week has none; otherwise "Edit budget" is secondary. Copying the
+previous budget is offered only on Budgets, names the amount and source week,
+and asks first.
 
 ## Light and dark
 

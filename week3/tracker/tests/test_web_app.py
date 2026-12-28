@@ -160,6 +160,7 @@ def web_files():
     return [
         path for path in sorted(WEB_FOLDER.rglob("*"))
         if path.suffix in {".py", ".html", ".css", ".js"}
+        and "vendor" not in path.parts  # third-party library, checked by its own test
     ]
 
 

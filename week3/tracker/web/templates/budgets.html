@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Budgets{% endblock %}
+
+{% block content %}
+{% set heading = "Budgets" %}{% set path = "/budgets" %}{% set add_button = false %}
+{% include "_week_header.html" %}
+{% include "_week_summary.html" %}
+{% set offer_copy = true %}
+{% include "_budget_controls.html" %}
+<p class="note section">A week runs from Monday to Sunday. You can set or change the budget of any week, past or future. A warning appears from 80% of the budget.</p>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='budgets.js') }}" defer></script>{% endblock %}
