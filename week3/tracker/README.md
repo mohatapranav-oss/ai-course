@@ -35,6 +35,12 @@ expected: the app is only reachable from this computer.
 
 The first run creates an empty `expenses.db` in this folder.
 
+## The desktop window (demonstration data only for now)
+
+After setting up the Python 3.13 environment in [DESKTOP.md](DESKTOP.md), run
+`.\.venv313\Scripts\python.exe build.py --shortcut` once, then double-click
+**Expense Tracker (demonstration)** in this folder.
+
 ## The web pages
 
 | Page | What you can do |

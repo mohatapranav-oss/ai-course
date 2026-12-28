@@ -1,9 +1,10 @@
 "use strict";
 // Loaded before the page is drawn, so it never flashes the wrong colours.
 (function () {
-  let saved = null;
+  // The desktop window keeps nothing between launches, so the app supplies it
+  let saved = document.documentElement.dataset.savedTheme || null;
   try {
-    saved = localStorage.getItem("theme");
+    saved = saved || localStorage.getItem("theme");
   } catch (error) {
     // Storage can be blocked; the computer's own setting is used instead.
   }

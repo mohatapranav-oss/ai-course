@@ -23,6 +23,7 @@ import recycle
 import seed_demo
 from validation import CATEGORIES
 from web import demo as demo_routes
+from web import desktop_guard
 from web import budget_api, bulk_api, expense_api, pages, recycle_api, settings_api
 
 CONTENT_SECURITY_POLICY = (
@@ -36,6 +37,8 @@ def create_app(
     *,
     demo: bool = False,
     today: Callable[[], date] = clock.today,
+    desktop_key: str | None = None,
+    preferences: Path | None = None,
 ) -> Flask:
     """Build the web app for one database file.
 
@@ -77,6 +80,9 @@ def create_app(
     if demo:
         app.register_blueprint(demo_routes.blueprint)
     app.teardown_appcontext(pages.close_connection)
+    if desktop_key is not None:  # inside the desktop window
+        desktop_guard.protect(app, desktop_key)
+        app.register_blueprint(desktop_guard.theme_blueprint(preferences))
     _add_protection(app)
     _add_error_pages(app)
 

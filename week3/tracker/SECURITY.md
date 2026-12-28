@@ -103,6 +103,16 @@ database inside the app would need a new library and a password that, if lost,
 loses the data. A password without encryption would not protect the file.
 Neither is recommended now, and neither is added without approval.
 
+## The desktop window
+
+- It serves only its own window: a new secret each launch is traded once for a
+  cookie, and other programs are refused. The secret is never in an address.
+- The window keeps no history or cache after closing. The log holds error types
+  and code locations (and a failing page's path), not error messages, search
+  words or expense details.
+- Smart App Control blocks the unsigned `.exe`; protections stay on.
+- It opens demonstration data only until real data migration is approved.
+
 ## Before sharing the app more widely
 
 Using the app from another device or over the internet needs a separate

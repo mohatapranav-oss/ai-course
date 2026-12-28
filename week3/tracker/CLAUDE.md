@@ -33,6 +33,8 @@ The Git root is two levels up (`ai-course/`). Only change files in
 - `clock.py`: today's date in the active timezone, and UTC timestamps. Ask it
   for the date (never `date.today()`), and never convert an expense date
 - `web_app.py`: starts the web interface on this computer only
+- `desktop.py`: the desktop window (Python 3.13, `.venv313`); `app_paths.py`
+  decides where it keeps data; `build.py` builds it
 - `web/`: web routes, templates, CSS and JavaScript. Routes call the
   modules above; no SQL and no calculations are repeated in JavaScript
 - `seed_demo.py`: fictional demonstration data in `demo_expenses.db`

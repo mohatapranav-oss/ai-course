@@ -1,10 +1,49 @@
-# Windows desktop application: proposal
+# Windows desktop application
 
-Status: **awaiting the owner's approval.** Nothing here is built or installed.
+Status: **built for demonstration data; approved by the owner (2026-12-28).** Approved
+2026-12-28. The `.exe` is blocked on this computer (see below).
 
-## How it would work
+## Opening it
 
-`ExpenseTracker.exe` starts the existing Flask app inside itself, listening on
+Make the shortcut once, then double-click **Expense Tracker (demonstration)**
+in the tracker folder:
+
+    .\.venv313\Scripts\python.exe build.py --shortcut
+
+The shortcut runs `desktop.py` with the signed `pythonw.exe` of the Python 3.13
+environment, so no terminal appears. It depends on this folder and `.venv313`.
+
+## The .exe and Smart App Control
+
+    .\.venv313\Scripts\python.exe build.py
+
+builds `dist\ExpenseTracker\ExpenseTracker.exe`. Windows Smart App Control is
+on for this computer and blocks it because it is not signed (Code Integrity
+events 3077 and 3033). **It has never run, so it is untested.** Windows
+protections are not to be disabled, and buying a certificate is ruled out.
+
+Possible next step, needing approval: a self-contained folder made of the
+python.org embeddable package (whose `pythonw.exe` is signed), the app's source
+and its libraries. It would not depend on this folder. Whether Smart App
+Control accepts all of it is untested.
+
+## Setting up the environment
+
+    py -3.13 -m venv .venv313
+    .\.venv313\Scripts\python.exe -m pip install -r requirements.txt -r requirements-desktop.txt
+
+## Checking it
+
+    $env:EXPENSE_TRACKER_DATA = "$env:TEMP\tracker-selftest"
+    .\.venv313\Scripts\python.exe desktop.py --self-test "$env:TEMP\tracker-report.json"
+
+The self-test opens the window, uses the app and writes a report. It refuses to
+run unless `EXPENSE_TRACKER_DATA` names a separate folder. Remove that variable
+afterwards: `Remove-Item Env:EXPENSE_TRACKER_DATA`.
+
+## How it works
+
+The desktop app starts the existing Flask app inside itself, listening on
 `127.0.0.1` on a random free port, and shows it in its own window using
 pywebview (the Microsoft Edge WebView2 engine). The pages, styles, scripts,
 database code and business rules are reused unchanged. The command-line and
@@ -16,24 +55,27 @@ browser versions keep working from the source folder.
 | `app_paths.py` | Decide where data is kept |
 | `build.py` | Repeatable build (a Python file, so no PowerShell scripts are needed) |
 | `assets/icon.ico` | Original application icon |
-| `tests/test_desktop*.py` | Paths, single instance, shutdown, packaging, persistence |
+| `web/desktop_guard.py` | The secret for each launch and the saved theme |
+| `desktop_selftest.py` | Check the app from inside its own window |
+| `tests/test_desktop.py` | Paths, secret, single instance, shutdown, packaging, persistence |
 
 - **One copy at a time:** a named Windows lock; a second launch explains that
   the app is already open.
 - **Window:** resizable; size and position are remembered.
-- **Errors:** a plain message box, and an error log without expense details.
-- **Folder build:** an `.exe` beside its support files, with a shortcut. It
+- **Errors:** a plain message box, and a log of error types and code locations
+  (a failing page's path is included, never search words or expense details).
+- **Folder build:** an `.exe` beside its support files (blocked here). It
   starts faster than a single-file build and unpacks nothing on each launch.
 - **Left out of the build:** Matplotlib, NumPy, Pillow and test tools, which
   only the command-line version and development use.
 
-## Changes that need approval
+## Approved changes
 
-1. **A secret for each launch.** Today any program on this computer can reach
-   the running app. The window would receive a random secret, and the server
-   would refuse requests without it. There is no password to type.
+1. **A secret for each launch.** Any program on this computer can connect to
+   `127.0.0.1`, so the window receives a random secret and the server refuses
+   requests without it. There is no password to type.
 2. **Nothing stored by the window.** pywebview's private mode keeps no history
-   or cache, so the light or dark choice moves into the app's settings file.
+   or cache, so the light or dark choice is saved in `desktop.json`.
 
 ## Where data is kept
 
@@ -41,37 +83,54 @@ browser versions keep working from the source folder.
 
     expenses.db          real data (recycle bin included)
     demo\demo_expenses.db
-    settings.json        timezone, theme, window position
-    backups\
+    settings.json        timezone
+    desktop.json         theme, window size and position
     logs\app.log
 
 Rebuilding or replacing the program never touches this folder. Recycle bin
 times are stored in UTC, so expiry is unaffected.
 
-## Moving existing data (later, only with approval)
+## Shared database design (not yet active)
 
-1. The first builds use demonstration data only (`--demo`).
-2. Migration shows the source and destination and asks for confirmation.
-3. It **copies** with SQLite's backup function, compares the number of
-   expenses, budgets, bin items and totals, and leaves the original alone.
+Today the desktop app opens only `demo\demo_expenses.db`
+(`app_paths.REAL_DATA_ENABLED` is `False`), and the command-line and browser
+versions still use the files in this folder.
 
-**Open decision:** after migrating, the command-line and browser versions
-should use the same file, or the two copies will drift apart. Recommended: all
-three use the `%LOCALAPPDATA%` database once migration is done.
+After an approved migration, all three would use
+`%LOCALAPPDATA%\ExpenseTracker\expenses.db`:
+
+1. A migration command shows the source and destination and waits for "yes".
+2. It refuses to run if the destination already holds a database.
+3. It copies with SQLite's backup function, then compares the number of
+   expenses, budgets, recycle bin items and their totals.
+4. Only if they match, it writes `migration.json`. Every version then uses the
+   new file. The original is left in place, renamed by nobody, as a backup.
+5. If the marker exists but the database is missing, the app stops with an
+   explanation. It never creates an empty one in its place.
+
+Each step needs tests with fictional files, and migrating real data needs the
+owner's explicit approval.
 
 ## Backup and restore (desktop)
 
-Close the app and copy the whole data folder. To restore, close the app and
-copy it back. Migration and any future database change make a backup first.
+1. **Back up:** close the app, then copy the whole data folder
+   (paste `%LOCALAPPDATA%\ExpenseTracker` into File Explorer's address bar).
+2. **Restore:** close the app, rename the current folder to keep it, then copy
+   your backup into its place under the original name.
+3. **Check:** open the app and compare a week you know. Recycle bin items older
+   than 120 hours are removed on start.
 
-## What needs installing
+There is no automatic backup. Migration and any future database change will
+make one first.
+
+## What was installed
 
 All free. Versions checked on 2026-12-28; none of the new packages had a
 vulnerability listed in the OSV database.
 
 | Item | Licence | Open source |
 |---|---|---|
-| Python 3.13 (replaces 3.10) | PSF | Yes |
+| Python 3.13 (beside 3.10) | PSF | Yes |
 | pywebview 6.2.1 | BSD | Yes |
 | pythonnet 3.2.1, clr_loader 0.3.1 | MIT | Yes |
 | bottle 0.13.5, proxy_tools 0.1.0 | MIT | Yes |

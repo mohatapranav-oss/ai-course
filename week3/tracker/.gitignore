@@ -14,3 +14,7 @@ Takeout/
 # Desktop build output
 build/
 dist/
+# Extra virtual environments
+.venv*/
+# Shortcuts hold this computer's paths
+*.lnk

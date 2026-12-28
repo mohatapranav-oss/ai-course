@@ -490,8 +490,8 @@ Version 1 will not include:
 - External APIs or API keys.
 - Cloud synchronisation.
 - User accounts or authentication.
-- A hosted or remotely accessible web application, or a graphical
-  desktop interface (the local web interface in Section 4 is in scope).
+- A hosted or remotely accessible web application (the local web interface
+  in Section 4, also shown in its own desktop window, is in scope).
 - Multiple currencies.
 - Refunds or negative transactions. Users can edit the
   original expense instead.

@@ -36,6 +36,16 @@ byId("theme-button").addEventListener("click", () => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = next;
   remember("localStorage", "theme", next);
+  if ("desktop" in document.documentElement.dataset) {
+    fetch("/api/desktop/theme", {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Request-Token": document.querySelector('meta[name="request-token"]').content,
+      },
+      body: JSON.stringify({ theme: next }),
+    }).catch(() => {});
+  }
   labelThemeButton();
 });
 labelThemeButton();
