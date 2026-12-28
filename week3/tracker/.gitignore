@@ -1,0 +1,2 @@
+# Bank exports and other CSV files can hold real financial data.
+*.csv

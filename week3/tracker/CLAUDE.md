@@ -14,6 +14,7 @@ development.
 - Web appearance: follow `DESIGN.md` and reuse the classes in
   `web/static/style.css`
 - Current work: `tasks.md`
+- Security and privacy: `SECURITY.md` (permanent requirements)
 
 ## Repository structure
 The Git root is two levels up (`ai-course/`). Only change files in

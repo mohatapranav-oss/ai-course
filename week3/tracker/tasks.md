@@ -466,6 +466,41 @@ test-first and stops for review before it is committed.
 - Buttons, links and selection checkboxes appear only once they work.
 - Demonstration data is never regenerated without the user's confirmation.
 
+# Future milestone: Security and Financial Privacy
+
+Do not implement yet. Each item needs the student's approval before it
+starts. The permanent requirements are in `SECURITY.md`.
+
+### Security review
+- [ ] Review the app against `SECURITY.md`, including its known limits.
+- [ ] Decide how to protect the database (device encryption, backups).
+- [ ] Separate review before any access from another device or the internet.
+
+### Google Wallet export through Google Takeout (investigate first)
+- [ ] Confirm what a Takeout export of Google Wallet actually contains, and
+      whether it includes card and tap-to-pay purchases, before designing
+      anything.
+- [ ] The student makes and downloads the export themselves, choosing only
+      transaction data. No automation of the Google account.
+
+### Offline file import (only if the export proves usable)
+- [ ] Read a file the student has downloaded, without going online.
+- [ ] Keep only what an expense needs; discard balances, account numbers and
+      other identifiers, including any inside description text.
+- [ ] Categorise merchants on this computer.
+- [ ] Detect duplicates, transfers and refunds.
+- [ ] Preview everything, and save only what the student confirms.
+- [ ] Test with fictional files only.
+- [ ] Decide how to treat refunds first: amounts must currently be positive.
+
+CommBank statement import is a lower priority, to revisit only if the Google
+Wallet export is not usable.
+
+### Automatic banking connection (only if approved later)
+- [ ] Official, authorised, read-only data sharing only.
+- [ ] Present the exact permissions and privacy implications for approval
+      before any implementation.
+
 # Backlog (deferred; do not implement yet)
 
 ### Batch Expense Management
