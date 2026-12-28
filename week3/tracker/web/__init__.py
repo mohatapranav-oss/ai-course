@@ -19,8 +19,9 @@ from flask import Flask, abort, render_template, request
 
 import database
 import seed_demo
+from validation import CATEGORIES
 from web import demo as demo_routes
-from web import pages
+from web import expense_api, pages
 
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; base-uri 'none'; form-action 'self'; "
@@ -55,6 +56,7 @@ def create_app(
         TODAY=today,
         REQUEST_TOKEN=secrets.token_hex(32),
         TRUSTED_HOSTS=["127.0.0.1", "localhost"],
+        MAX_CONTENT_LENGTH=64 * 1024,  # far more than any form needs
     )
 
     connection = database.connect(database_path)
@@ -64,6 +66,7 @@ def create_app(
         connection.close()
 
     app.register_blueprint(pages.blueprint)
+    app.register_blueprint(expense_api.blueprint)
     if demo:
         app.register_blueprint(demo_routes.blueprint)
     app.teardown_appcontext(pages.close_connection)
@@ -72,7 +75,12 @@ def create_app(
 
     @app.context_processor
     def shared_values() -> dict:
-        return {"demo": demo, "request_token": app.config["REQUEST_TOKEN"]}
+        return {
+            "demo": demo,
+            "request_token": app.config["REQUEST_TOKEN"],
+            "categories": CATEGORIES,
+            "today": app.config["TODAY"]().isoformat(),
+        }
 
     return app
 
@@ -119,6 +127,10 @@ def _add_error_pages(app: Flask) -> None:
     @app.errorhandler(405)
     def wrong_method(error):
         return reply(405, "Not possible here", "That action is not available at this address.")
+
+    @app.errorhandler(413)
+    def too_large(error):
+        return reply(413, "Too much text", "That is too large to save. Shorten the text.")
 
     @app.errorhandler(sqlite3.Error)
     def database_problem(error):

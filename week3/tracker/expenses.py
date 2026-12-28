@@ -49,12 +49,21 @@ def edit_expense(
     amount_text: str,
     description: str,
     today: date,
+    expected: tuple | None = None,
 ) -> bool:
-    """Validate every field, then update; return False if the ID is missing."""
+    """Validate every field, then update; return False if nothing changed
+    because the ID is missing or the expense no longer matches expected.
+    """
     values = _validate_fields(date_text, category, amount_text, description, today)
-    return database.update_expense(connection, expense_id, *values)
+    return database.update_expense(connection, expense_id, *values, expected=expected)
 
 
-def remove_expense(connection: sqlite3.Connection, expense_id: int) -> bool:
-    """Delete an expense; return False if the ID is missing."""
-    return database.delete_expense(connection, expense_id)
+def remove_expense(
+    connection: sqlite3.Connection, expense_id: int, expected: tuple | None = None
+) -> bool:
+    """Delete an expense; return False if nothing was removed.
+
+    Every deletion goes through here, so a recycle bin can be added in one
+    place.
+    """
+    return database.delete_expense(connection, expense_id, expected=expected)

@@ -84,7 +84,7 @@ def test_columns_are_in_the_requested_order(client):
     headings = [words(cell) for cell in re.findall(r"<th\b.*?</th>", get(client), re.S)]
 
     assert [h.strip(" ↑↓") for h in headings] == [
-        "ID", "Date", "Description", "Category", "Amount"]
+        "ID", "Date", "Description", "Category", "Amount", "Actions"]
 
 
 def test_every_field_of_a_row_is_shown(client):
@@ -102,9 +102,7 @@ def test_sidebar_links_to_the_page(client):
 def test_no_controls_for_later_milestones(client):
     page = get(client)
 
-    assert 'type="checkbox"' not in page
-    for label in (">Edit<", ">Delete<", ">View<", "Add expense"):
-        assert label not in page
+    assert 'type="checkbox"' not in page  # bulk actions are not built
 
 
 def test_descriptions_and_searches_are_shown_as_plain_text(tmp_path):

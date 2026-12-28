@@ -1,0 +1,88 @@
+{# The side panel for viewing, adding and editing, and its two questions. #}
+<aside class="panel drawer" id="expense-panel" aria-labelledby="panel-title" hidden>
+  <div class="panel-header">
+    <h2 id="panel-title" tabindex="-1">Expense</h2>
+    <button type="button" class="button quiet" id="panel-close">Close</button>
+  </div>
+
+  <div id="panel-loading" role="status" hidden>
+    <span class="visually-hidden">Loading the expense</span>
+    <span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span>
+  </div>
+
+  <div id="panel-view" hidden>
+    <p class="figure num" id="view-amount"></p>
+    <dl class="details">
+      <dt>Expense ID</dt><dd class="num" id="view-id"></dd>
+      <dt>Date</dt><dd class="num" id="view-date"></dd>
+      <dt>Category</dt><dd id="view-category"></dd>
+      <dt>Description</dt><dd id="view-description"></dd>
+    </dl>
+    <div class="actions">
+      <button type="button" class="button primary" id="view-edit">Edit</button>
+      <button type="button" class="button quiet danger-text" id="view-delete">Delete</button>
+    </div>
+    <p class="spaced"><button type="button" class="button secondary" id="view-add">Add expense on this date</button></p>
+  </div>
+
+  <form id="expense-form" method="dialog" autocomplete="off" novalidate hidden>
+    <div class="field">
+      <label for="expense-date">Date</label>
+      <input class="input" type="date" name="date" id="expense-date" max="{{ today }}" autocomplete="off">
+      <span class="error-text" id="expense-date-error" hidden></span>
+    </div>
+    <div class="field">
+      <label for="expense-category">Category</label>
+      <select class="input" name="category" id="expense-category" autocomplete="off">
+        <option value="">Choose a category</option>
+        {% for name in categories %}<option value="{{ name }}">{{ name }}</option>{% endfor %}
+      </select>
+      <span class="error-text" id="expense-category-error" hidden></span>
+    </div>
+    <div class="field">
+      <label for="expense-amount">Amount (AUD)</label>
+      <input class="input num" type="text" name="amount" id="expense-amount" inputmode="decimal" autocomplete="off">
+      <span class="error-text" id="expense-amount-error" hidden></span>
+    </div>
+    <div class="field">
+      <label for="expense-description">Description (optional)</label>
+      <input class="input" type="text" name="description" id="expense-description" autocomplete="off">
+      <span class="error-text" id="expense-description-error" hidden></span>
+    </div>
+    <p class="error-text" id="expense-form-error" role="alert" hidden></p>
+    <div class="actions">
+      <button type="submit" class="button primary" id="expense-save">
+        <span class="spinner" aria-hidden="true"></span><span class="button-label">Save</span>
+      </button>
+      <button type="button" class="button secondary" id="expense-cancel">Cancel</button>
+    </div>
+  </form>
+</aside>
+
+<dialog id="delete-dialog" aria-labelledby="delete-title">
+  <h2 id="delete-title">Delete this expense?</h2>
+  <dl class="details">
+    <dt>Expense ID</dt><dd class="num" id="delete-id"></dd>
+    <dt>Date</dt><dd class="num" id="delete-date"></dd>
+    <dt>Category</dt><dd id="delete-category"></dd>
+    <dt>Amount</dt><dd class="num" id="delete-amount"></dd>
+    <dt>Description</dt><dd id="delete-description"></dd>
+  </dl>
+  <p>Deletion is permanent. The expense cannot be recovered.</p>
+  <p class="error-text" id="delete-error" role="alert" hidden></p>
+  <div class="actions">
+    <button type="button" class="button secondary" id="delete-cancel">Keep expense</button>
+    <button type="button" class="button danger" id="delete-confirm">
+      <span class="spinner" aria-hidden="true"></span><span class="button-label">Delete permanently</span>
+    </button>
+  </div>
+</dialog>
+
+<dialog id="discard-dialog" aria-labelledby="discard-title">
+  <h2 id="discard-title">Discard your changes?</h2>
+  <p>What you typed has not been saved.</p>
+  <div class="actions">
+    <button type="button" class="button secondary" id="discard-cancel">Keep editing</button>
+    <button type="button" class="button danger" id="discard-confirm">Discard changes</button>
+  </div>
+</dialog>

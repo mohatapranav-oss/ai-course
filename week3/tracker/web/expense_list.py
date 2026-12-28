@@ -8,6 +8,7 @@ come from validation.py and search.py; SQLite filters, sorts and pages.
 import sqlite3
 from collections.abc import Mapping
 from datetime import date
+from urllib.parse import parse_qs
 
 from flask import url_for
 
@@ -174,6 +175,24 @@ def _page_problem(text: str, results) -> str | None:
         pass
     return (f"There is no page {text[:20]}. "
             f"Showing page {results.page_number} of {results.page_count}.")
+
+
+def read_search(query: str) -> tuple[search.SearchCriteria, int] | None:
+    """(criteria, page size) for a page address such as "?q=tea&per=50".
+
+    None if the address holds a search that cannot be run.
+    """
+    args = {name: values[0] for name, values in parse_qs(query.lstrip("?")).items()}
+    _, parsed, errors = _read_filters(args)
+    if errors:
+        return None
+    criteria = search.SearchCriteria(**parsed)
+    try:
+        search.check_criteria(criteria)
+    except ValueError:
+        return None
+    per = next((size for size in PAGE_SIZES if args.get("per") == str(size)), PAGE_SIZES[0])
+    return criteria, per
 
 
 def build_page(connection: sqlite3.Connection, args: Mapping[str, str], today: date) -> dict:

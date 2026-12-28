@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script src="{{ url_for('static', filename='theme.js') }}"></script>
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='expenses.js') }}" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#content">Skip to the main content</a>
@@ -71,6 +72,8 @@
     </div>
   </dialog>
   {% endif %}
+
+  {% include "_expense_panel.html" %}
 
   <div class="toast" id="toast" role="status" hidden></div>
 </body>

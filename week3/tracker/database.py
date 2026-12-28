@@ -215,6 +215,10 @@ def has_expenses(connection: sqlite3.Connection) -> bool:
     return connection.execute("SELECT EXISTS (SELECT 1 FROM expenses)").fetchone()[0] == 1
 
 
+# Matches a row only if it still holds the values someone was shown.
+_UNCHANGED = " AND date = ? AND category = ? AND amount_cents = ? AND description IS ?"
+
+
 def update_expense(
     connection: sqlite3.Connection,
     expense_id: int,
@@ -222,22 +226,35 @@ def update_expense(
     category: str,
     amount_cents: int,
     description: str | None,
+    expected: tuple | None = None,
 ) -> bool:
-    """Replace one expense's values; return whether a row was changed."""
+    """Replace one expense's values; return whether a row was changed.
+
+    With expected=(date, category, amount_cents, description), nothing
+    changes unless the stored expense still has exactly those values.
+    """
     with connection:
         cursor = connection.execute(
             "UPDATE expenses "
             "SET date = ?, category = ?, amount_cents = ?, description = ? "
-            "WHERE id = ?",
-            (date, category, amount_cents, description, expense_id),
+            "WHERE id = ?" + ("" if expected is None else _UNCHANGED),
+            (date, category, amount_cents, description, expense_id, *(expected or ())),
         )
     return cursor.rowcount == 1
 
 
-def delete_expense(connection: sqlite3.Connection, expense_id: int) -> bool:
-    """Delete one expense; return whether a row was removed."""
+def delete_expense(
+    connection: sqlite3.Connection, expense_id: int, expected: tuple | None = None
+) -> bool:
+    """Delete one expense; return whether a row was removed.
+
+    expected works as in update_expense.
+    """
     with connection:
-        cursor = connection.execute("DELETE FROM expenses WHERE id = ?", (expense_id,))
+        cursor = connection.execute(
+            "DELETE FROM expenses WHERE id = ?" + ("" if expected is None else _UNCHANGED),
+            (expense_id, *(expected or ())),
+        )
     return cursor.rowcount == 1
 
 

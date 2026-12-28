@@ -23,7 +23,10 @@
 {% endmacro %}
 
 {% block content %}
-<div class="page-header"><h1>Expenses</h1></div>
+<div class="page-header">
+  <h1>Expenses</h1>
+  <button type="button" class="button primary" data-add-expense data-today="{{ today }}">+ Add expense</button>
+</div>
 
 <form class="toolbar{{ ' open' if filters_open }}" id="search-form" method="get" action="/expenses" role="search" aria-label="Search expenses" autocomplete="off">
   {{ box("q", "Search descriptions", "search", hint="For example, coffee", extra="grow") }}
@@ -83,12 +86,13 @@
 <div class="table-wrap">
   <table class="table table-full">
     <caption class="visually-hidden">Matching expenses</caption>
-    <colgroup><col class="col-id"><col class="col-date"><col><col class="col-category"><col class="col-amount"></colgroup>
+    <colgroup><col class="col-id"><col class="col-date"><col><col class="col-category"><col class="col-amount"><col class="col-menu"></colgroup>
     <thead>
       <tr>
         {% for heading in headings %}
         <th class="{{ heading.name }}"{% if heading.sorted %} aria-sort="{{ heading.sorted }}"{% endif %}><a class="sort" href="{{ heading.link }}">{{ heading.label }}{% if heading.sorted %} {{ "↑" if heading.sorted == "ascending" else "↓" }}{% endif %}</a></th>
         {% endfor %}
+        <th class="actions-head"><span class="visually-hidden">Actions</span></th>
       </tr>
     </thead>
     <tbody>
@@ -99,10 +103,16 @@
         <td class="description{{ '' if expense['description'] else ' muted' }}" title="{{ expense['description'] or '' }}">{{ expense["description"] or "No description" }}</td>
         <td class="category">{{ expense["category"] }}</td>
         <td class="amount num">{{ expense["amount_cents"]|money }}</td>
+        <td class="row-actions"><button type="button" class="button quiet" data-menu="{{ expense['id'] }}" aria-label="Actions for expense {{ expense['id'] }}" aria-haspopup="menu" aria-expanded="false">⋯</button></td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
+</div>
+<div class="row-menu" id="row-menu" role="menu" aria-label="Expense actions" hidden>
+  <button type="button" class="button quiet" role="menuitem" data-action="view">View</button>
+  <button type="button" class="button quiet" role="menuitem" data-action="edit">Edit</button>
+  <button type="button" class="button quiet danger-text" role="menuitem" data-action="delete">Delete</button>
 </div>
 <nav class="pagination" aria-label="Pages">
   <div class="page-sizes">
@@ -142,7 +152,7 @@
 {% else %}
 <div class="empty">
   <p>No expenses are stored yet.</p>
-  <p class="muted">For now, add them with the command-line app.</p>
+  <p class="muted">Choose “+ Add expense” to record your first one.</p>
 </div>
 {% endif %}
 {% endif %}

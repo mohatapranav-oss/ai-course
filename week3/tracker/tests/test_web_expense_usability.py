@@ -47,10 +47,10 @@ def shown_ids(page):
 
 def pager(page):
     """The pagination buttons in order, with [n] for the current page."""
-    block = re.search(r'<div class="pager">(.*?)<form', page, re.S) \
-        or re.search(r'<div class="pager">(.*?)</div>', page, re.S)
+    block = re.search(r'<div class="pager">(.*?)</nav>', page, re.S)
+    buttons = re.sub(r"<form.*?</form>", "", block[1], flags=re.S)
     found = []
-    for attributes, text in re.findall(r"<(?:a|span|button)\b([^>]*)>([^<]*)<", block[1]):
+    for attributes, text in re.findall(r"<(?:a|span|button)\b([^>]*)>([^<]*)<", buttons):
         text = text.strip()
         found.append(f"[{text}]" if 'aria-current="page"' in attributes else text)
     return found

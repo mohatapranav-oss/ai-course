@@ -76,6 +76,21 @@ used only for things floating above the page (menu, drawer, dialog, toast).
 Labels are verbs in plain words ("Add expense", not "New +"). A button that
 does nothing yet is not shown. Height 32px, 44px on touch screens.
 
+## Expense panel, row menu and questions
+
+- One side panel views, adds and edits. From 1280px it sits beside the page;
+  below that it lies over it, and the page behind cannot be reached. On phones
+  it fills the screen.
+- Clicking a row opens the details. Each row also has a "..." menu with View,
+  Edit and Delete, usable with arrow keys.
+- "+ Add expense" is the primary button on the Dashboard and Expenses pages.
+- Field errors appear under their field. Save cannot be pressed twice.
+- Ask before discarding typed changes, and before every deletion. Ask nothing
+  else. The deletion question shows the whole expense.
+- After a change the page reloads at the same search, page and scroll
+  position, and says if the expense is no longer in the search.
+- Escape closes the menu, then the panel. Focus returns to where it was.
+
 ## Tables
 
 - Expenses page columns: ID, Date, Description, Category, Amount, then

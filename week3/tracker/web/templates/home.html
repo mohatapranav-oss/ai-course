@@ -7,6 +7,7 @@
     <p class="note">{% if is_current %}This week · {% endif %}{{ monday|long_date }} to {{ sunday|long_date }}</p>
   </div>
   <div class="week-controls">
+    <button type="button" class="button primary" data-add-expense data-today="{{ today }}">+ Add expense</button>
     {% if previous %}<a class="button secondary" href="/?week={{ previous.isoformat() }}">‹ Previous week</a>{% endif %}
     {% if next %}<a class="button secondary" href="/?week={{ next.isoformat() }}">Next week ›</a>{% endif %}
     {% if not is_current %}<a class="button quiet" href="/">Go to this week</a>{% endif %}
@@ -117,6 +118,5 @@
 <p class="note section">
   {% if stored %}{{ "{:,}".format(stored) }} {{ "expense" if stored == 1 else "expenses" }} stored in {{ database_name }}.
   {% else %}No expenses are stored yet. Records will be saved in {{ database_name }}.{% endif %}
-  To add, change or delete expenses, use the command-line app for now: <code>python main.py{% if demo %} --demo{% endif %}</code>
 </p>
 {% endblock %}

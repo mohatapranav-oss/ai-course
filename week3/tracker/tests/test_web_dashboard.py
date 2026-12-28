@@ -273,5 +273,5 @@ def test_viewing_the_dashboard_changes_nothing(demo_data):
 def test_no_buttons_for_features_that_do_not_exist_yet(client):
     page = dashboard(client)
 
-    for label in ("Add expense", "Set budget", "Copy previous"):
+    for label in ("Set budget", "Copy previous"):
         assert label not in page
