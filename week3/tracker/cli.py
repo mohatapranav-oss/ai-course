@@ -10,6 +10,7 @@ date first so the user never needs to remember an ID.
 
 import sqlite3
 from collections.abc import Callable
+from collections.abc import Callable
 from datetime import date
 from typing import TypeVar
 
@@ -557,16 +558,23 @@ def _ask_advanced_search(today: date, current: SearchCriteria) -> SearchCriteria
         return criteria
 
 
-def handle_find_and_manage(connection: sqlite3.Connection, today: date) -> None:
+def _current(today: date | Callable[[], date]) -> date:
+    """today may be a date or a function returning it, for long sessions."""
+    return today() if callable(today) else today
+
+
+def handle_find_and_manage(
+    connection: sqlite3.Connection, today: date | Callable[[], date]
+) -> None:
     """Search for expenses, then view, edit, delete or add from the results."""
     if not database.has_expenses(connection):
         print("There are no expenses recorded yet. Choose option 1 on the main menu to add one.")
         return
 
     askers = {
-        "1": lambda: _ask_exact_date_search(today),
+        "1": lambda: _ask_exact_date_search(_current(today)),
         "2": _ask_date_range_search,
-        "3": lambda: _ask_advanced_search(today, SearchCriteria()),
+        "3": lambda: _ask_advanced_search(_current(today), SearchCriteria()),
         "4": SearchCriteria,
     }
     while True:
@@ -727,9 +735,10 @@ def _manage_results(
     the same search and, where it still exists, the same page.
     Returns _NEW_SEARCH or _MAIN_MENU.
     """
-    page_number = 1
+    clock_today, page_number = today, 1
     notices: list[str] = []
     while True:
+        today = _current(clock_today)
         page = search.get_page(connection, criteria, today, page_number)
         page_number = page.page_number
         _print_results(page, criteria, today)
@@ -751,6 +760,7 @@ def _manage_results(
             return text.strip()
 
         choice = prompt_until_valid("Option: ", parse_option)
+        today = _current(clock_today)  # the day may have changed while waiting
 
         if choice == "1":
             page_number += 1
@@ -1029,17 +1039,19 @@ def handle_spending_chart(connection: sqlite3.Connection, selected_week: date) -
 # Main menu
 # ---------------------------------------------------------------------------
 
-def run_menu(connection: sqlite3.Connection, today: date, demo: bool = False) -> None:
+def run_menu(
+    connection: sqlite3.Connection, today: date | Callable[[], date], demo: bool = False
+) -> None:
     """Show the menu and handle choices until the user exits.
 
     demo=True labels every menu as demonstration mode.
     """
-    current_week = budgets.week_start(today)
+    current_week = budgets.week_start(_current(today))
     selected_week = current_week   # options 5 and 6 apply to this week
 
     def select_week() -> None:
         nonlocal selected_week
-        chosen = choose_week(today)
+        chosen = choose_week(_current(today))
         if chosen is None:
             print(f"Cancelled. The selected week is still {_format_week(selected_week)}.")
             return
@@ -1047,10 +1059,10 @@ def run_menu(connection: sqlite3.Connection, today: date, demo: bool = False) ->
         print(f"Selected week: {_format_week(selected_week)}.")
 
     actions = {
-        "1": lambda: handle_add(connection, today),
+        "1": lambda: handle_add(connection, _current(today)),
         "2": lambda: handle_find_and_manage(connection, today),
-        "3": lambda: handle_edit(connection, today),
-        "4": lambda: handle_delete(connection, today),
+        "3": lambda: handle_edit(connection, _current(today)),
+        "4": lambda: handle_delete(connection, _current(today)),
         "5": lambda: handle_set_budget(connection, selected_week),
         "6": lambda: handle_budget_summary(connection, selected_week),
         "7": lambda: handle_largest_purchase(connection, selected_week),
@@ -1059,6 +1071,11 @@ def run_menu(connection: sqlite3.Connection, today: date, demo: bool = False) ->
     }
     try:
         while True:
+            week = budgets.week_start(_current(today))
+            if week != current_week:  # a new week began while the app was open
+                if selected_week == current_week:
+                    selected_week = week
+                current_week = week
             week_text = _format_week(selected_week)
             if selected_week == current_week:
                 week_text += " (the current week)"

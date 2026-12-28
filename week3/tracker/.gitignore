@@ -1,2 +1,4 @@
 # Bank exports and other CSV files can hold real financial data.
 *.csv
+# This computer's preferences
+settings.json

@@ -10,6 +10,7 @@ import pytest
 # set before anything imports Matplotlib, and conftest.py is loaded first.
 os.environ["MPLBACKEND"] = "Agg"
 
+import clock
 import database
 
 # A fixed "today" so no test depends on the real date. (A Tuesday.)
@@ -29,3 +30,10 @@ def connection():
 def today() -> date:
     """The fixed date tests use as today."""
     return TODAY
+
+
+@pytest.fixture(autouse=True)
+def private_settings(tmp_path_factory, monkeypatch):
+    """No test may read or change the real timezone setting."""
+    path = tmp_path_factory.mktemp("settings") / "settings.json"
+    monkeypatch.setattr(clock, "SETTINGS_PATH", path)

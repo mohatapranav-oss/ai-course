@@ -328,10 +328,13 @@
   byId("view-delete").addEventListener("click", () => askToDelete(record));
   byId("view-add").addEventListener("click", () => showForm("add", { date: record.date }));
   document.querySelectorAll("[data-add-expense]").forEach((button) => {
-    button.addEventListener("click", () => {
+    button.addEventListener("click", async () => {
+      // Ask again: the page may have been open since yesterday
+      const today = (await currentDate()) || button.dataset.today;
       unlessUnsaved(() => {
         opener = button;
-        showForm("add", { date: button.dataset.today });
+        form.elements.date.max = today;
+        showForm("add", { date: today });
       });
     });
   });

@@ -29,6 +29,8 @@ The Git root is two levels up (`ai-course/`). Only change files in
 - `analysis.py`: category totals and largest purchase
 - `charts.py`: the only file that imports Matplotlib
 - `database.py`: the only file that contains SQL
+- `clock.py`: today's date in the active timezone, and UTC timestamps. Ask it
+  for the date (never `date.today()`), and never convert an expense date
 - `web_app.py`: starts the web interface on this computer only
 - `web/`: web routes, templates, CSS and JavaScript. Routes call the
   modules above; no SQL and no calculations are repeated in JavaScript

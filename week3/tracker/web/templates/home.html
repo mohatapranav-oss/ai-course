@@ -55,7 +55,7 @@
     {% if purchases|length > 1 %}
     <p class="note">{{ purchases|length }} purchases share the largest amount of {{ purchases[0]["amount_cents"]|money }}</p>
     {% endif %}
-    {% for purchase in purchases %}
+    {% for purchase in shown_purchases %}
     <div class="purchase">
       <p>{{ purchase["description"] or "No description" }}</p>
       <p class="num figure">{{ purchase["amount_cents"]|money }}</p>
@@ -64,6 +64,9 @@
     {% else %}
     <p class="muted">No non-grocery purchases in this week.{% if count %} It only has groceries, which are not included.{% endif %}</p>
     {% endfor %}
+    {% if tie_link %}
+    <p class="note spaced">{{ "{:,}".format(purchases|length - shown_purchases|length) }} more are not shown. <a href="{{ tie_link }}">See every expense of {{ purchases[0]["amount_cents"]|money }} in this week</a></p>
+    {% endif %}
   </section>
 </div>
 
@@ -89,7 +92,10 @@
   </div>
   <p class="note spaced">Newest {{ recent|length }} of {{ "{:,}".format(count) }} in this week</p>
   {% else %}
-  <div class="empty"><p>Nothing was spent in this week.</p><p class="muted">Choose another week above.</p></div>
+  <div class="empty">
+    <p>Nothing was spent in this week.</p>
+    <p class="muted">{% if stored %}Add an expense, or choose another week above.{% else %}No expenses are stored yet. Choose “+ Add expense” to record your first one.{% endif %}</p>
+  </div>
   {% endif %}
   <p><a class="button secondary" href="/expenses">View all expenses</a></p>
 </section>

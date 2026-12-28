@@ -6,6 +6,7 @@ from datetime import date
 from flask import Blueprint, current_app, g, render_template, request
 
 import budgets
+import clock
 import database
 from database import ExpenseFilter
 from validation import format_cents
@@ -93,6 +94,18 @@ def home():
 @blueprint.get("/budgets")
 def weekly_budgets():
     return _week_page("budgets.html", _chosen_week())
+
+
+@blueprint.get("/settings")
+def settings():
+    zone = clock.load_zone()
+    now = clock.to_local(clock.utc_now(), zone)
+    common = [name for name in clock.available_zones()
+              if name == "Asia/Kolkata" or name.startswith("Australia/")]
+    return render_template(
+        "settings.html", zone=zone, now=now, offset=clock.offset_label(now),
+        common_zones=common,
+        zones=[name for name in clock.available_zones() if name not in common])
 
 
 @blueprint.get("/expenses")

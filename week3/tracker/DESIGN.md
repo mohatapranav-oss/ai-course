@@ -171,11 +171,21 @@ when a week has none; otherwise "Edit budget" is secondary. Copying the
 previous budget is offered only on Budgets, names the amount and source week,
 and asks first.
 
+## Settings page
+
+One narrow column: the timezone list with Automatic first, a Save button, then
+the current date, time and difference from UTC so the effect is visible. A
+page left open past midnight shows a notice with a Reload button; it never
+reloads by itself.
+
 ## Light and dark
 
 Both use the same tokens; components never name a colour. The first visit
 follows the computer's setting, and the choice is remembered. Dark mode uses
 lighter accents and no pure black.
+
+Long words in descriptions wrap or end with "…", so they never widen the
+page. A tie for the largest purchase lists five, then links to the rest.
 
 ## Responsive layout
 

@@ -87,6 +87,7 @@ main { margin-left: var(--sidebar); padding: var(--s5) var(--s6) var(--s7); max-
 .empty { padding: var(--s6) var(--s4); text-align: center; }
 .skeleton { display: block; height: 12px; margin: var(--s3) 0; border-radius: var(--r-control); background: var(--border); }
 .toast { position: fixed; right: var(--s4); bottom: var(--s4); z-index: 40; max-width: calc(100vw - 32px); padding: var(--s3) var(--s4); background: var(--text); color: var(--bg); border-radius: var(--r-panel); box-shadow: var(--shadow); font-weight: 500; }
+.toast:empty { visibility: hidden; }
 .toast.inline { position: static; display: inline-block; }
 dialog { width: min(440px, calc(100vw - 32px)); padding: var(--s5); border: 1px solid var(--border); border-radius: var(--r-panel); background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
 dialog h2 { margin-bottom: var(--s3); }
@@ -193,6 +194,7 @@ a.sort { text-decoration: none; }
 .page-header .actions { margin-top: 0; }
 .week-controls, .week-form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .week-form .input { width: auto; }
+.purchase { overflow-wrap: anywhere; }
 .purchase + .purchase { margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--border); }
 .figure { font-size: var(--t-figure); line-height: 32px; font-weight: 500; }
 .spaced { margin-top: var(--s4); }
@@ -216,6 +218,9 @@ a.sort { text-decoration: none; }
 .row-menu .button { justify-content: flex-start; }
 .button.danger-text { color: var(--error); }
 @media (min-width: 1280px) { body.panel-open main { margin-right: 320px; } }
+
+.settings { max-width: 360px; }
+.details.section { margin-top: var(--s5); }
 
 /* Budgets and the category chart */
 .fold summary { cursor: pointer; color: var(--accent); font-size: var(--t-sm); padding: var(--s2) 0; }
@@ -306,6 +311,7 @@ dialog .field { margin-top: var(--s3); }
   .table .id { display: none; }
   .table.table-full .id { display: block; grid-area: 3 / 1; color: var(--muted); font-size: var(--t-xs); }
   .table.table-full .id::before { content: "ID "; }
+  .table.table-full .id { align-self: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {

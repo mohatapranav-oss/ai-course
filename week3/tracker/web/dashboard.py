@@ -16,6 +16,7 @@ from database import ExpenseFilter
 from validation import format_cents, parse_calendar_date
 
 RECENT_LIMIT = 5
+TIE_LIMIT = 5  # tied largest purchases listed before linking to the rest
 
 STATUS_LOOKS = {
     budgets.WITHIN_BUDGET: "is-ok",
@@ -72,7 +73,16 @@ def week_figures(connection: sqlite3.Connection, monday: date) -> dict:
     spending = analysis.weekly_category_spending(connection, monday)
     shares = [analysis.share_of_total(cents, spending.total_cents)
               for _, cents in spending.totals]
+    purchases = analysis.largest_non_grocery_purchases(connection, monday)
+    tie_link = None
+    if len(purchases) > TIE_LIMIT:
+        tie_link = url_for(
+            "pages.expenses", date_mode="range", amount_mode="exact",
+            amount=format_cents(purchases[0]["amount_cents"])[1:],
+            **{"from": summary.week_start, "to": summary.week_end})
     return {
+        "shown_purchases": purchases[:TIE_LIMIT],
+        "tie_link": tie_link,
         "shares": shares,
         "copy_from": (None if summary.budget_cents is not None
                       else budgets.previous_budget(connection, monday)),
@@ -84,7 +94,7 @@ def week_figures(connection: sqlite3.Connection, monday: date) -> dict:
                           **{"from": summary.week_start, "to": summary.week_end})
             for name, _ in spending.totals
         },
-        "purchases": analysis.largest_non_grocery_purchases(connection, monday),
+        "purchases": purchases,
         "count": database.count_expenses(connection, week),
         "recent": database.search_expenses(connection, week, limit=RECENT_LIMIT),
         "monday": monday,

@@ -375,6 +375,20 @@ project dependencies.
 - The application must generate spending charts.
 - Historical expenses and budgets must remain accessible.
 
+### Timezones
+
+- The app follows the computer's timezone by default, and the user may choose
+  an IANA timezone (for example Asia/Kolkata or Australia/Melbourne) instead.
+  Daylight saving is handled automatically, without internet access or
+  location permission.
+- Today's date, recent periods and weekly budget boundaries use the active
+  timezone, including in sessions left open past midnight.
+- Expense dates are calendar dates and never change with the timezone. An
+  expense keeps its saved date when edited, even if that date has not yet
+  arrived in the current timezone; new dates cannot be in the future.
+- Times recorded by the app are stored in UTC and converted for display. A
+  future recycle bin expires items 120 elapsed hours after deletion.
+
 ## 7. Non-Functional Requirements
 
 - The application must work entirely offline.

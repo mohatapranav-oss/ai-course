@@ -10,13 +10,16 @@ This module only ever writes to a file named demo_expenses.db, so it
 can never change the real expenses.db.
 """
 
+import os
 import random
 import sqlite3
+import tempfile
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
 import budgets
+import clock
 import database
 from validation import CATEGORIES
 
@@ -148,21 +151,23 @@ def create_demo_database(path: Path, today: date) -> None:
             f"Refusing to write demonstration data to {path.name}. "
             f"Only a file named {DEMO_DATABASE_PATH.name} may be created or replaced."
         )
-    if path.exists():
-        path.unlink()
-    connection = database.connect(path)
-    try:
-        database.create_tables(connection)
-        seed_demo_database(connection, today)
-    finally:
-        connection.close()
+    # Build beside the target and swap it in, so a failure keeps the old data.
+    with tempfile.TemporaryDirectory(dir=path.parent) as folder:
+        fresh = Path(folder) / path.name
+        connection = database.connect(fresh)
+        try:
+            database.create_tables(connection)
+            seed_demo_database(connection, today)
+        finally:
+            connection.close()
+        os.replace(fresh, path)
 
 
 def main(today: date | None = None) -> None:
     """Rebuild demo_expenses.db and show an overview of the demo weeks."""
     import cli   # imported here: only this command needs the screen output
 
-    today = today or date.today()
+    today = today or clock.today()
     create_demo_database(DEMO_DATABASE_PATH, today)
     connection = database.connect(DEMO_DATABASE_PATH)
     try:

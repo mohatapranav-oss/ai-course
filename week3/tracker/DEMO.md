@@ -15,6 +15,15 @@ without touching your own expenses.
 - `python seed_demo.py` deletes and rebuilds only `demo_expenses.db`.
   `seed_demo.py` refuses to write to a file with any other name.
 
+## In the web browser
+
+    .\.venv\Scripts\python.exe web_app.py --demo
+
+Open `http://127.0.0.1:5000`. The same file and figures are used. If there
+are no expenses in the current week, the Dashboard asks whether to keep the
+data or regenerate it; nothing is replaced until you confirm. A new set is
+swapped in only once it is complete.
+
 ## What the data contains
 
 - **300 expenses** in 11 weeks, from the Monday 12 weeks ago up to the

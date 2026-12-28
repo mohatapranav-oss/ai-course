@@ -461,10 +461,18 @@ test-first and stops for review before it is committed.
 | [x] | W3 Expense table: sorting, paging, filters | Manually tested and approved by the student, with numbered pages, Sort by list, compact phone layout and no field suggestions (2026-12-28) |
 | [x] | W4 View, add, edit and delete | Manually tested and approved by the student (2026-12-28) |
 | [x] | W5 Budgets (including Copy Previous Budget) and Dashboard analytics | Manually tested and approved by the student (2026-12-28); the separate Analytics page was merged into the Dashboard |
-| [ ] | W6 Demo reset, responsive polish, documentation | Not started |
+| [x] | W6 Demo reset, responsive polish, documentation | Manually tested and approved by the student (2026-12-28) |
 
 - Buttons, links and selection checkboxes appear only once they work.
 - Demonstration data is never regenerated without the user's confirmation.
+
+# Timezone awareness
+
+Requested by the student on 2026-12-28, ahead of the recycle bin.
+
+| Done | Task | Status |
+|---|---|---|
+| [x] | T1 Audit, `clock.py`, timezone setting, past-midnight sessions | Manually tested and approved by the student (2026-12-28) |
 
 # Future milestone: Security and Financial Privacy
 
@@ -501,6 +509,40 @@ Wallet export is not usable.
 - [ ] Present the exact permissions and privacy implications for approval
       before any implementation.
 
+# Future milestone: Desktop Application (Windows)
+
+Do not implement yet. Start only after the web roadmap is complete, with the
+student's approval. Investigate PyWebView (a window that shows the existing
+pages) and PyInstaller (builds the program file), keeping the Flask backend,
+SQLite database and web pages. Both are new dependencies to approve first.
+
+- [ ] Starts by double-clicking an application icon.
+- [ ] No terminal window and no external browser needed.
+- [ ] All existing features and the approved design (`DESIGN.md`).
+- [ ] Works entirely offline.
+- [ ] Database stored outside the program, so an update never overwrites it.
+      Plan how an existing `expenses.db` moves there, keeping a copy, only
+      after the student confirms.
+- [ ] Demonstration data stays separate from real data.
+- [ ] The local server stops when the application closes.
+- [ ] Complies with `SECURITY.md`, including whether other programs on the
+      computer can reach the local server.
+- [ ] The command-line and web interfaces keep working.
+- [ ] All existing tests kept; new tests for packaging and data persistence.
+
+# Future milestone: Android application
+
+Do not implement yet. Needs a separate investigation and approval. How much
+of the Python code can be reused on Android is not yet known.
+
+# Future milestone: Secure synchronisation between devices
+
+Do not implement yet. Needs a security review and approval first: it would
+move financial data off this computer, so `SECURITY.md` applies in full
+(local wherever possible, nothing sent to AI, analytics or other services).
+Decide how devices prove who they are, how data is encrypted and how
+conflicting changes are settled, and present these before any code.
+
 # Backlog (deferred; do not implement yet)
 
 ### Batch Expense Management
@@ -512,6 +554,8 @@ Wallet export is not usable.
   either completes fully or changes nothing.
 
 ### Five-day recycle bin
+- Expiry is 120 elapsed hours after deletion, whatever the timezone: store the
+  deletion time with `clock.to_storage` and check it with `clock.is_expired`.
 - Keep deleted expenses for five days, so they can be restored.
 - Remove them permanently after five days.
 - Needs a database change and separate approval.

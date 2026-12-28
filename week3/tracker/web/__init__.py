@@ -17,11 +17,12 @@ from pathlib import Path
 
 from flask import Flask, abort, render_template, request
 
+import clock
 import database
 import seed_demo
 from validation import CATEGORIES
 from web import demo as demo_routes
-from web import budget_api, expense_api, pages
+from web import budget_api, expense_api, pages, settings_api
 
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; base-uri 'none'; form-action 'self'; "
@@ -33,7 +34,7 @@ def create_app(
     database_path: str | Path,
     *,
     demo: bool = False,
-    today: Callable[[], date] = date.today,
+    today: Callable[[], date] = clock.today,
 ) -> Flask:
     """Build the web app for one database file.
 
@@ -68,6 +69,7 @@ def create_app(
     app.register_blueprint(pages.blueprint)
     app.register_blueprint(expense_api.blueprint)
     app.register_blueprint(budget_api.blueprint)
+    app.register_blueprint(settings_api.blueprint)
     if demo:
         app.register_blueprint(demo_routes.blueprint)
     app.teardown_appcontext(pages.close_connection)

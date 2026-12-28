@@ -21,9 +21,9 @@ function recall(storage, key) {
 
 function showToast(message) {
   const toast = byId("toast");
-  toast.textContent = message; // textContent never runs HTML
-  toast.hidden = false;
-  setTimeout(() => { toast.hidden = true; }, 6000);
+  // The area is always on the page, so screen readers hear what appears in it
+  setTimeout(() => { toast.textContent = message; }, 100); // textContent never runs HTML
+  setTimeout(() => { toast.textContent = ""; }, 6000);
 }
 
 // Light and dark colours
@@ -50,7 +50,9 @@ byId("menu-button").addEventListener("click", () => {
   setMenu(!document.body.classList.contains("menu-open"));
 });
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") setMenu(false);
+  if (event.key !== "Escape" || !document.body.classList.contains("menu-open")) return;
+  setMenu(false);
+  byId("menu-button").focus();
 });
 byId("content").addEventListener("click", () => setMenu(false));
 
@@ -232,3 +234,25 @@ if (waiting) {
   remember("sessionStorage", "toast", "");
   showToast(waiting);
 }
+
+// A page left open past midnight, or across a change of timezone. It offers
+// to reload rather than doing so, so nothing being typed is lost.
+async function currentDate() {
+  try {
+    const response = await fetch("/api/today");
+    if (response.ok) return (await response.json()).today;
+  } catch (error) {
+    // The app may be closed; keep what the page already has.
+  }
+  return null;
+}
+
+async function checkDate() {
+  const today = await currentDate();
+  if (today) byId("new-day").hidden = today === document.querySelector('meta[name="today"]').content;
+}
+
+byId("new-day-reload").addEventListener("click", () => window.location.reload());
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDate(); });
+window.addEventListener("focus", checkDate);
+setInterval(checkDate, 60000);

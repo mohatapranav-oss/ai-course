@@ -54,6 +54,11 @@ def edit_expense(
     """Validate every field, then update; return False if nothing changed
     because the ID is missing or the expense no longer matches expected.
     """
+    # A date already saved is kept even if it is "tomorrow" here, which can
+    # happen after travelling west. A new date still cannot be in the future.
+    current = database.get_expense(connection, expense_id)
+    if current is not None and date_text.strip() == current["date"]:
+        today = max(today, date.fromisoformat(current["date"]))
     values = _validate_fields(date_text, category, amount_text, description, today)
     return database.update_expense(connection, expense_id, *values, expected=expected)
 

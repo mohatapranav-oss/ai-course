@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="request-token" content="{{ request_token }}">
+  <meta name="today" content="{{ today }}">
   <title>{% block title %}Dashboard{% endblock %} · Expense Tracker</title>
   <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
@@ -47,6 +48,12 @@
           Budgets
         </a>
       </li>
+      <li>
+        <a href="/settings" {% if request.path == '/settings' %}aria-current="page"{% endif %}>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"/></svg>
+          Settings
+        </a>
+      </li>
     </ul>
     <button type="button" class="button quiet" id="theme-button">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
@@ -62,6 +69,10 @@
       <button type="button" class="button secondary" data-regenerate>Regenerate demonstration data</button>
     </div>
     {% endif %}
+    <div class="notice" id="new-day" role="status" hidden>
+      <p>The date has changed since this page was opened. Reload to see today's figures.</p>
+      <div class="actions"><button type="button" class="button secondary" id="new-day-reload">Reload the page</button></div>
+    </div>
     {% block content %}{% endblock %}
   </main>
 
@@ -82,6 +93,6 @@
 
   {% include "_expense_panel.html" %}
 
-  <div class="toast" id="toast" role="status" hidden></div>
+  <div class="toast" id="toast" role="status"></div>
 </body>
 </html>

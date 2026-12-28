@@ -5,10 +5,10 @@
 """
 
 import argparse
-from datetime import date
 from pathlib import Path
 
 import cli
+import clock
 import database
 import seed_demo
 
@@ -31,6 +31,11 @@ def _parse_arguments(argv: list[str] | None) -> argparse.Namespace:
         help="use fictional demonstration data in demo_expenses.db; "
              "your real expenses.db is not opened",
     )
+    parser.add_argument(
+        "--timezone",
+        help="save the timezone used to decide today's date: auto, or a name "
+             "such as Asia/Kolkata or Australia/Melbourne",
+    )
     return parser.parse_args(argv)
 
 
@@ -41,15 +46,19 @@ def main(argv: list[str] | None = None) -> None:
     exist yet; an existing one is reused so earlier demo changes remain.
     """
     arguments = _parse_arguments(argv)
-    today = date.today()
+    if arguments.timezone is not None:
+        try:
+            clock.save_zone(arguments.timezone)
+        except ValueError as error:
+            raise SystemExit(f"Unknown timezone. {error}") from None
     path = database_path(arguments.demo)
     if arguments.demo and not path.exists():
-        seed_demo.create_demo_database(path, today)
+        seed_demo.create_demo_database(path, clock.today())
 
     connection = database.connect(path)
     try:
         database.create_tables(connection)
-        cli.run_menu(connection, today, demo=arguments.demo)
+        cli.run_menu(connection, clock.today, demo=arguments.demo)
     finally:
         connection.close()
 
