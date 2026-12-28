@@ -35,11 +35,12 @@ expected: the app is only reachable from this computer.
 
 The first run creates an empty `expenses.db` in this folder.
 
-## The desktop window (demonstration data only for now)
+## The desktop app
 
-After setting up the Python 3.13 environment in [DESKTOP.md](DESKTOP.md), run
-`.\.venv313\Scripts\python.exe build.py --shortcut` once, then double-click
-**Expense Tracker (demonstration)** in this folder.
+Build it with `.\.venv313\Scripts\python.exe package.py`, then double-click
+`Install Expense Tracker.cmd` in `dist\ExpenseTracker-portable`. Open it from
+the Desktop or Start menu. [DESKTOP.md](DESKTOP.md) explains the two modes,
+updates, backups and removal.
 
 ## The web pages
 

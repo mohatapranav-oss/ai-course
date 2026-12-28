@@ -9,10 +9,6 @@ import json
 import os
 from pathlib import Path
 
-# The desktop app opens only demonstration data until the owner has approved
-# moving real data (see DESKTOP.md). Do not change this without that approval.
-REAL_DATA_ENABLED = False
-
 
 def data_folder() -> Path:
     override = os.environ.get("EXPENSE_TRACKER_DATA")

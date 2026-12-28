@@ -1,33 +1,70 @@
 # Windows desktop application
 
-Status: **built for demonstration data; approved by the owner (2026-12-28).** Approved
-2026-12-28. The `.exe` is blocked on this computer (see below).
+Status: **self-contained folder built, installed and approved by the owner
+(2026-12-28).** The PyInstaller `.exe` is blocked by Smart App Control and is not
+used.
 
-## Opening it
+## The two modes
 
-Make the shortcut once, then double-click **Expense Tracker (demonstration)**
-in the tracker folder:
+| Shortcut | Data |
+|---|---|
+| **Expense Tracker** | Your own record: `%LOCALAPPDATA%\ExpenseTracker\expenses.db` |
+| **Expense Tracker (demonstration)** | Fictional data: `demo\demo_expenses.db` in the same folder |
 
-    .\.venv313\Scripts\python.exe build.py --shortcut
+Both are on the Desktop and in the Start menu, and both can be open at once.
+The first everyday start asks before creating an empty record.
 
-The shortcut runs `desktop.py` with the signed `pythonw.exe` of the Python 3.13
-environment, so no terminal appears. It depends on this folder and `.venv313`.
+**Your earlier expenses have not been moved.** The command-line and browser
+versions still use `expenses.db` in the source folder, so the two records are
+separate until you approve a migration.
 
-## The .exe and Smart App Control
+## Installing and updating
 
-    .\.venv313\Scripts\python.exe build.py
+Build the folder (needs the development environment below), then double-click
+`Install Expense Tracker.cmd` inside `dist\ExpenseTracker-portable`:
 
-builds `dist\ExpenseTracker\ExpenseTracker.exe`. Windows Smart App Control is
-on for this computer and blocks it because it is not signed (Code Integrity
-events 3077 and 3033). **It has never run, so it is untested.** Windows
-protections are not to be disabled, and buying a certificate is ruled out.
+    .\.venv313\Scripts\python.exe package.py
 
-Possible next step, needing approval: a self-contained folder made of the
-python.org embeddable package (whose `pythonw.exe` is signed), the app's source
-and its libraries. It would not depend on this folder. Whether Smart App
-Control accepts all of it is untested.
+The program is copied to `%LOCALAPPDATA%\Programs\ExpenseTracker`. It needs no
+installed Python, virtual environment or source code, and no administrator
+rights. **To update,** close the app, build again and run the same installer.
+The program folder is replaced; the data folder is not touched. The installer
+refuses while the app is open, and refuses to replace a folder it did not make.
 
-## Setting up the environment
+## Removing
+
+Close the app and double-click `Remove Expense Tracker.cmd` in the build
+folder. It removes the program and its four shortcuts and **keeps your data**.
+Without the build folder, delete `%LOCALAPPDATA%\Programs\ExpenseTracker` and
+the shortcuts by hand. To erase your records too, delete
+`%LOCALAPPDATA%\ExpenseTracker` yourself; this cannot be undone.
+
+## What is in the folder
+
+The official **Windows embeddable package** of Python 3.13.17 from python.org
+(SHA-256 checked against the published value on every build; its programs and
+libraries are signed by the Python Software Foundation or Microsoft), the
+libraries in `requirements*.txt` copied from the build environment, and the
+app's source. `python\python313._pth` limits the search for code to the folder.
+
+## Smart App Control
+
+The app ran from a copy outside the repository with Smart App Control on, and
+no block was recorded. Some library files are unsigned (`Python.Runtime.dll`,
+`ClrLoader.dll`, `WebBrowserInterop`, `_cffi_backend`, `_speedups`). Windows
+allowed them, probably because they are widely used unchanged, but that
+decision is Microsoft's and could change. Protections stay on.
+
+## Windows installer (investigated, not built)
+
+- An `.msi` or `setup.exe` (Inno Setup, NSIS, WiX) would be a new unsigned
+  program, like the blocked `.exe`.
+- An MSIX package must be signed by a trusted certificate. A self-made one
+  would mean adding it to Windows' trusted list, which weakens protection.
+
+So installation is the script above, run by the signed Python in the folder.
+
+## Development environment
 
     py -3.13 -m venv .venv313
     .\.venv313\Scripts\python.exe -m pip install -r requirements.txt -r requirements-desktop.txt
@@ -37,9 +74,9 @@ Control accepts all of it is untested.
     $env:EXPENSE_TRACKER_DATA = "$env:TEMP\tracker-selftest"
     .\.venv313\Scripts\python.exe desktop.py --self-test "$env:TEMP\tracker-report.json"
 
-The self-test opens the window, uses the app and writes a report. It refuses to
-run unless `EXPENSE_TRACKER_DATA` names a separate folder. Remove that variable
-afterwards: `Remove-Item Env:EXPENSE_TRACKER_DATA`.
+The self-test uses the app from inside its window and writes a report. It
+refuses to run unless `EXPENSE_TRACKER_DATA` names a separate folder. Remove
+that variable afterwards: `Remove-Item Env:EXPENSE_TRACKER_DATA`.
 
 ## How it works
 
@@ -90,26 +127,21 @@ browser versions keep working from the source folder.
 Rebuilding or replacing the program never touches this folder. Recycle bin
 times are stored in UTC, so expiry is unaffected.
 
-## Shared database design (not yet active)
+## Moving your earlier expenses (not yet built)
 
-Today the desktop app opens only `demo\demo_expenses.db`
-(`app_paths.REAL_DATA_ENABLED` is `False`), and the command-line and browser
-versions still use the files in this folder.
+After you approve it, a migration command would:
 
-After an approved migration, all three would use
-`%LOCALAPPDATA%\ExpenseTracker\expenses.db`:
+1. Show the source and destination and wait for "yes".
+2. Refuse if the everyday record already holds any expense, budget or recycle
+   bin item (combining two records needs its own design). An empty one is
+   backed up and replaced.
+3. Copy with SQLite's backup function, then compare the number of expenses,
+   budgets, recycle bin items and their totals.
+4. Make the command-line and browser versions use the same file, leaving the
+   original in place as a backup.
 
-1. A migration command shows the source and destination and waits for "yes".
-2. It refuses to run if the destination already holds a database.
-3. It copies with SQLite's backup function, then compares the number of
-   expenses, budgets, recycle bin items and their totals.
-4. Only if they match, it writes `migration.json`. Every version then uses the
-   new file. The original is left in place, renamed by nobody, as a backup.
-5. If the marker exists but the database is missing, the app stops with an
-   explanation. It never creates an empty one in its place.
-
-Each step needs tests with fictional files, and migrating real data needs the
-owner's explicit approval.
+So if you want your earlier expenses here, **move them before adding any to
+the everyday record.**
 
 ## Backup and restore (desktop)
 

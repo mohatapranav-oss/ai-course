@@ -18,3 +18,5 @@ dist/
 .venv*/
 # Shortcuts hold this computer's paths
 *.lnk
+# Downloaded runtime for packaging
+.cache/

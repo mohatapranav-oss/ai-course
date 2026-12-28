@@ -36,10 +36,9 @@ def test_data_lives_in_local_app_data_not_beside_the_program(monkeypatch, tmp_pa
     assert app_paths.data_folder() == tmp_path / "ExpenseTracker"
 
 
-def test_the_desktop_app_is_demonstration_only_until_migration_is_approved(data):
+def test_without_being_asked_for_everyday_mode_it_shows_demonstration_data(data):
     app = desktop.prepare(KEY)
 
-    assert app_paths.REAL_DATA_ENABLED is False
     assert app.config["DEMO"] is True
     assert app.config["DATABASE_PATH"] == data / "demo" / "demo_expenses.db"
     assert not (data / "expenses.db").exists()

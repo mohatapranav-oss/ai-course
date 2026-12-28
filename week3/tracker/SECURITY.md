@@ -110,8 +110,13 @@ Neither is recommended now, and neither is added without approval.
 - The window keeps no history or cache after closing. The log holds error types
   and code locations (and a failing page's path), not error messages, search
   words or expense details.
-- Smart App Control blocks the unsigned `.exe`; protections stay on.
-- It opens demonstration data only until real data migration is approved.
+- The installed folder uses python.org's signed runtime, checked against its
+  published SHA-256, and looks for code only inside itself.
+- Its program folder is writable by your Windows account, so other software
+  running as you could change it.
+- The unsigned `.exe` is blocked by Smart App Control; protections stay on.
+- Demonstration and everyday data are separate files. Earlier expenses are not
+  moved without approval.
 
 ## Before sharing the app more widely
 

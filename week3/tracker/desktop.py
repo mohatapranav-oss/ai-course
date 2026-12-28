@@ -1,10 +1,10 @@
 """The Windows desktop app: the web app shown in its own window.
 
-    python desktop.py       or double-click ExpenseTracker.exe
+    desktop.py              demonstration data (fictional expenses)
+    desktop.py --everyday   your own record, kept in the data folder
 
 The server listens on 127.0.0.1 on a random port, only for this window, and
-stops when the window closes. For now it opens demonstration data only (see
-app_paths.REAL_DATA_ENABLED).
+stops when the window closes. Neither mode reads files in the source folder.
 """
 
 import argparse
@@ -29,6 +29,13 @@ from web import create_app
 
 HOST = "127.0.0.1"
 TITLE = "Expense Tracker"
+DEMO_TITLE = "Expense Tracker (demonstration)"
+FIRST_RUN = (
+    "This starts a new, empty record of your expenses.\n\n"
+    "Expenses you entered before with the command-line or browser version have not "
+    "been moved. To keep them, choose No and ask for them to be moved before you "
+    "add anything here.\n\nStart an empty record?"
+)
 # Present when run from source; a built .exe carries its own icon
 ICON = Path(__file__).resolve().parent / "assets" / "icon.ico"
 SMALLEST_WIDTH, SMALLEST_HEIGHT = 420, 500
@@ -37,17 +44,22 @@ log = logging.getLogger("expense_tracker")
 
 # Data
 
-def prepare(launch_key: str):
-    """Create the data folder if needed and return the protected app."""
-    if app_paths.REAL_DATA_ENABLED:
-        raise RuntimeError("Real data needs an approved migration first.")
+def database_path(everyday: bool) -> Path:
     folder = app_paths.data_folder()
-    database_file = folder / "demo" / seed_demo.DEMO_DATABASE_PATH.name
+    if everyday:
+        return folder / "expenses.db"
+    return folder / "demo" / seed_demo.DEMO_DATABASE_PATH.name
+
+
+def prepare(launch_key: str, everyday: bool = False):
+    """Create the data folder if needed and return the protected app."""
+    folder = app_paths.data_folder()
+    database_file = database_path(everyday)
     database_file.parent.mkdir(parents=True, exist_ok=True)
     clock.SETTINGS_PATH = folder / "settings.json"
-    if not database_file.exists():
+    if not everyday and not database_file.exists():
         seed_demo.create_demo_database(database_file, clock.today())
-    return create_app(database_file, demo=True, desktop_key=launch_key,
+    return create_app(database_file, demo=not everyday, desktop_key=launch_key,
                       preferences=folder / "desktop.json")
 
 
@@ -112,11 +124,16 @@ def tell(message: str) -> None:
     ctypes.windll.user32.MessageBoxW(None, message, TITLE, 0x40)
 
 
-def bring_to_front() -> None:
+def confirm(message: str) -> bool:
+    """A Yes or No question, with No already selected."""
+    return ctypes.windll.user32.MessageBoxW(None, message, TITLE, 0x4 | 0x20 | 0x100) == 6
+
+
+def bring_to_front(title: str) -> None:
     if sys.platform != "win32":
         return
     user32 = ctypes.windll.user32
-    window = user32.FindWindowW(None, TITLE)
+    window = user32.FindWindowW(None, title)
     if window:
         user32.ShowWindow(window, 9)  # restore if minimised
         user32.SetForegroundWindow(window)
@@ -170,7 +187,8 @@ def unlock_script(launch_key: str) -> str:
     )
 
 
-def run_window(server: LocalServer, launch_key: str, after_start=None) -> None:
+def run_window(server: LocalServer, launch_key: str, after_start=None,
+               title: str = TITLE) -> None:
     """Show the window and return when it is closed."""
     import webview  # only the desktop app needs it
 
@@ -181,7 +199,7 @@ def run_window(server: LocalServer, launch_key: str, after_start=None) -> None:
     webview.settings["REMOTE_DEBUGGING_PORT"] = None
     host, port = server.address
     window = webview.create_window(
-        TITLE, f"http://{host}:{port}/desktop/start", width=1200, height=820,
+        title, f"http://{host}:{port}/desktop/start", width=1200, height=820,
         min_size=(SMALLEST_WIDTH, SMALLEST_HEIGHT), text_select=True, zoomable=True,
         background_color="#141815" if saved.get("theme") == "dark" else "#F7F7F4",
     )
@@ -232,6 +250,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Personal Expense Tracker (desktop)")
     parser.add_argument("--self-test", metavar="REPORT",
                         help="check the app inside its window, write a report and close")
+    parser.add_argument("--everyday", action="store_true",
+                        help="your own record instead of demonstration data")
     arguments = parser.parse_args(argv)
     if sys.stderr is None:  # no console: give libraries somewhere to write
         sys.stdout = sys.stderr = open(os.devnull, "w", encoding="utf-8")
@@ -248,18 +268,27 @@ def main(argv: list[str] | None = None) -> int:
     try:
         folder = app_paths.data_folder()
         start_log(folder)
-        lock = single_instance(folder)
+        database_file = database_path(arguments.everyday)
+        title = TITLE if arguments.everyday else DEMO_TITLE
+        # One copy of each mode: they use different databases
+        lock = single_instance(database_file.parent)
         if lock is None:
-            bring_to_front()
-            tell("Expense Tracker is already open.")
+            bring_to_front(title)
+            tell(f"{title} is already open.")
             return 0
+        if (arguments.everyday and not arguments.self_test
+                and not database_file.exists() and not confirm(FIRST_RUN)):
+            return 0
+        if sys.platform == "win32":  # its own taskbar button and icon, not Python's
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+                "ExpenseTracker.Everyday" if arguments.everyday else "ExpenseTracker.Demo")
         launch_key = secrets.token_urlsafe(32)
-        app = prepare(launch_key)
+        app = prepare(launch_key, arguments.everyday)
         app.logger.handlers[:] = log.handlers
         server = LocalServer(app)
         server.start()
         try:
-            run_window(server, launch_key, after_start)
+            run_window(server, launch_key, after_start, title)
         finally:
             server.stop()
         return 0

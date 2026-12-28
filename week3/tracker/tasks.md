@@ -484,6 +484,7 @@ Approved by the student on 2026-12-28; each is reviewed before the next.
 | [x] | M8 Bulk deletion only (scope reduced by the student) | Manually tested and approved (2026-12-28) |
 | [x] | M9 Security and final quality audit | Approved by the student (2026-12-28) |
 | [x] | M10 Windows desktop application, demonstration data | Shortcut version approved by the student (2026-12-28); `.exe` blocked by Smart App Control |
+| [ ] | M10b Self-contained folder, installer script, everyday mode | Approved by the student (2026-12-28) |
 | [ ] | M11 Migrate real data to the shared location | Needs explicit approval |
 
 The desktop
