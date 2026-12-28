@@ -445,6 +445,9 @@ the manual testing of Feature 3. Not a spec feature.
   `main.database_path`; `cli.show_demo_overview`; a `demo` flag on
   `cli.run_menu`.
 
+**Manual testing (2026-12-28):** the student manually tested all five
+features, confirmed they work and approved Feature 5.
+
 # Backlog (deferred; do not implement yet)
 
 ### Batch Expense Management
