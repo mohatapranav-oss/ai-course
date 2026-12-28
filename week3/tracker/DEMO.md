@@ -20,8 +20,8 @@ without touching your own expenses.
 - **300 expenses** in 11 weeks, from the Monday 12 weeks ago up to the
   Monday of the current week. All are within the previous 90 days, and
   none is in the future.
-- **All nine categories.** Every week with expenses uses each category at
-  least once. 38 expenses have no description.
+- **All nine categories.** Every week with nine or more expenses uses each
+  category at least once. (The current week has only 6, from its Monday.) 38 expenses have no description.
 - **12 weekly budgets**, including one for next week. Two weeks have no
   budget.
 - The data is **reproducible**. A fixed random seed (`DEMO_SEED = 2026`)
@@ -105,6 +105,31 @@ oldest first.
 The demonstration data has no week with only groceries. To see that
 message, follow step 6 below.
 
+## Expected spending by category (option 8)
+
+The chart and the list printed above it should show these amounts. All
+nine categories always appear, including Groceries and those at $0.00.
+For a week with no expenses, option 8 explains this and opens no window.
+These amounts were worked out from the generated rows in plain Python,
+not with the app's SQL, so they are an independent check.
+
+| Weeks from now | Week starting | Groceries | Transport | Eating out | Outings and entertainment | Education | Gym and fitness | Shopping | Household essentials | Other | Total |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| +1 | 2026-12-28 | $0.00 | $0.00 | $0.00 | $0.00 | $0.00 | $0.00 | $0.00 | $0.00 | $0.00 | no chart (no expenses) |
+| 0 | 2026-12-21 | $0.00 | $0.00 | $0.00 | $13.28 | $23.53 | $9.13 | $16.61 | $23.26 | $9.69 | $95.50 |
+| -1 | 2026-12-14 | $18.89 | $19.01 | $31.15 | $13.26 | $23.13 | $10.64 | $30.02 | $48.26 | $45.64 | $240.00 |
+| -2 | 2026-12-07 | $2.99 | $16.11 | $51.33 | $21.32 | $37.42 | $14.03 | $54.31 | $16.88 | $35.61 | $250.00 |
+| -3 | 2026-11-30 | $39.24 | $10.52 | $37.70 | $23.69 | $21.58 | $22.14 | $42.05 | $13.03 | $26.50 | $236.45 |
+| -4 | 2026-11-23 | $5.93 | $30.21 | $34.64 | $33.46 | $22.96 | $54.62 | $17.47 | $27.09 | $13.61 | $239.99 |
+| -5 | 2026-11-16 | $16.66 | $27.84 | $8.44 | $17.50 | $20.35 | $38.67 | $18.09 | $21.19 | $43.56 | $212.30 |
+| -6 | 2026-11-09 | $0.00 | $0.00 | $0.00 | $0.00 | $0.00 | $0.00 | $0.00 | $0.00 | $0.00 | no chart (no expenses) |
+| -7 | 2026-11-02 | $43.58 | $31.32 | $11.79 | $15.05 | $32.41 | $29.33 | $24.21 | $38.63 | $38.78 | $265.10 |
+| -8 | 2026-10-26 | $0.00 | $0.00 | $0.00 | $0.00 | $0.00 | $0.00 | $0.00 | $0.00 | $0.00 | no chart (no expenses) |
+| -9 | 2026-10-19 | $23.75 | $16.76 | $9.66 | $27.43 | $6.00 | $11.77 | $21.76 | $18.65 | $44.97 | $180.75 |
+| -10 | 2026-10-12 | $52.31 | $10.03 | $40.27 | $36.26 | $29.89 | $24.80 | $29.88 | $52.66 | $33.90 | $310.00 |
+| -11 | 2026-10-05 | $18.09 | $9.42 | $19.44 | $12.47 | $51.92 | $7.21 | $25.78 | $17.83 | $37.04 | $199.20 |
+| -12 | 2026-09-28 | $8.42 | $31.40 | $5.59 | $17.08 | $16.92 | $20.75 | $15.34 | $4.92 | $29.58 | $150.00 |
+
 ## How to verify in the app
 
 1. Run `python main.py --demo`. Check the demonstration banner.
@@ -119,4 +144,11 @@ message, follow step 6 below.
 6. To see the "only groceries" message: choose **9** and type `2026-11-10`
    (week -6, which has no expenses). Then choose **1** to add a Groceries
    expense dated `2026-11-10`, and choose **7**.
-7. To start again with the original data, run `python seed_demo.py`.
+7. Choose **8** for the spending chart of the selected week. Compare the
+   list and the bars with the table above, then close the chart window to
+   return to the menu. Try the current week, week -4 (`2026-11-25`) and an
+   empty week such as -8 (`2026-10-28`). (Week -6 is also empty, unless
+   you added a Groceries expense to it in step 6.)
+8. To see the chart change, add, edit or delete an expense in the selected
+   week (options 1 to 4), then choose **8** again.
+9. To start again with the original data, run `python seed_demo.py`.

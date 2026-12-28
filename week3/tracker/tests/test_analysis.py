@@ -1,7 +1,7 @@
-"""Tests for analysis.py: the largest non-grocery purchase (Feature 4).
+"""Tests for analysis.py: category totals for a week (Feature 5 data).
 
-These tests check only the numbers; the menu screen is tested in
-test_cli.py. Every test uses the in-memory `connection` fixture.
+These tests check only the numbers. Drawing the chart is tested separately
+in test_charts.py. Every test uses the in-memory `connection` fixture.
 """
 
 from datetime import date
@@ -9,7 +9,7 @@ from datetime import date
 import pytest
 
 import database
-from analysis import largest_non_grocery_purchases
+from analysis import CategorySpending, weekly_category_spending
 from expenses import add_expense, edit_expense, remove_expense
 from validation import CATEGORIES
 
@@ -22,9 +22,220 @@ def add(connection, day: str, category: str, cents: int, description: str | None
     return database.insert_expense(connection, day, category, cents, description)
 
 
+def as_dict(spending: CategorySpending) -> dict[str, int]:
+    return dict(spending.totals)
+
+
+def only(**cents_by_category: int) -> dict[str, int]:
+    """All nine categories at 0 cents, except the ones given.
+
+    Keyword names use underscores for spaces, e.g. Eating_out=1250.
+    """
+    totals = {category: 0 for category in CATEGORIES}
+    for name, cents in cents_by_category.items():
+        category = name.replace("_", " ")
+        assert category in totals, category
+        totals[category] = cents
+    return totals
+
+
 # ---------------------------------------------------------------------------
+# All nine categories, in order, every time
+# ---------------------------------------------------------------------------
+
+def test_lists_all_nine_categories_in_the_central_order(connection):
+    add(connection, MONDAY, "Shopping", 500)
+    spending = weekly_category_spending(connection, TODAY)
+    assert [category for category, _ in spending.totals] == list(CATEGORIES)
+    assert len(spending.totals) == 9
+
+
+def test_categories_with_no_spending_show_zero(connection):
+    add(connection, MONDAY, "Shopping", 500)
+    totals = as_dict(weekly_category_spending(connection, TODAY))
+    assert totals == only(Shopping=500)
+    assert sum(1 for cents in totals.values() if cents == 0) == 8
+
+
+def test_empty_week_lists_every_category_at_zero(connection):
+    spending = weekly_category_spending(connection, TODAY)
+    assert as_dict(spending) == only()
+    assert spending.total_cents == 0
+
+
+def test_empty_database_and_week_with_expenses_elsewhere_are_both_empty(connection):
+    add(connection, "2026-12-14", "Groceries", 9000)     # the week before
+    add(connection, "2026-12-28", "Groceries", 9000)     # the week after
+    assert as_dict(weekly_category_spending(connection, TODAY)) == only()
+
+
+# ---------------------------------------------------------------------------
+# Correct totals
+# ---------------------------------------------------------------------------
+
+def test_totals_for_each_category(connection):
+    add(connection, MONDAY, "Groceries", 8540, "Weekly shop")
+    add(connection, "2026-12-22", "Transport", 450, "Bus fare")
+    add(connection, "2026-12-23", "Eating out", 1250)
+    spending = weekly_category_spending(connection, TODAY)
+    assert as_dict(spending) == only(Groceries=8540, Transport=450, Eating_out=1250)
+    assert spending.total_cents == 10240
+
+
+def test_multiple_transactions_in_one_category_are_added(connection):
+    for cents in (1000, 2050, 333):
+        add(connection, "2026-12-23", "Eating out", cents)
+    assert as_dict(weekly_category_spending(connection, TODAY))["Eating out"] == 3383
+
+
+def test_groceries_are_included(connection):
+    # Feature 4 leaves Groceries out; the spending distribution must not.
+    add(connection, MONDAY, "Groceries", 12000)
+    add(connection, MONDAY, "Other", 100)
+    spending = weekly_category_spending(connection, TODAY)
+    assert as_dict(spending)["Groceries"] == 12000
+    assert spending.total_cents == 12100
+
+
+def test_every_category_can_have_spending(connection):
+    for position, category in enumerate(CATEGORIES, start=1):
+        add(connection, MONDAY, category, position * 100)
+    totals = as_dict(weekly_category_spending(connection, TODAY))
+    assert totals == {category: position * 100
+                      for position, category in enumerate(CATEGORIES, start=1)}
+
+
+def test_totals_are_exact_integer_cents(connection):
+    add(connection, MONDAY, "Other", 1)
+    add(connection, MONDAY, "Other", 2)
+    spending = weekly_category_spending(connection, TODAY)
+    assert as_dict(spending)["Other"] == 3
+    assert all(type(cents) is int for _, cents in spending.totals)
+    assert type(spending.total_cents) is int
+
+
+def test_total_is_the_sum_of_the_categories(connection):
+    add(connection, MONDAY, "Groceries", 4999)
+    add(connection, SUNDAY, "Shopping", 1)
+    add(connection, "2026-12-24", "Education", 25000)
+    spending = weekly_category_spending(connection, TODAY)
+    assert spending.total_cents == sum(cents for _, cents in spending.totals) == 30000
+
+
+def test_largest_amounts_add_up_exactly(connection):
+    for _ in range(3):
+        add(connection, MONDAY, "Shopping", 100_000_000)     # $1,000,000.00 each
+    assert as_dict(weekly_category_spending(connection, TODAY))["Shopping"] == 300_000_000
+
+
+# ---------------------------------------------------------------------------
+# Week boundaries
+# ---------------------------------------------------------------------------
+
+def test_monday_and_sunday_are_included(connection):
+    add(connection, MONDAY, "Transport", 100)
+    add(connection, SUNDAY, "Transport", 200)
+    assert as_dict(weekly_category_spending(connection, TODAY))["Transport"] == 300
+
+
+def test_sunday_before_and_monday_after_are_excluded(connection):
+    add(connection, "2026-12-20", "Transport", 100)      # previous Sunday
+    add(connection, MONDAY, "Transport", 5)
+    add(connection, "2026-12-28", "Transport", 200)      # next Monday
+    assert as_dict(weekly_category_spending(connection, TODAY))["Transport"] == 5
+
+
+@pytest.mark.parametrize("day", [date(2026, 12, 21), date(2026, 12, 24), date(2026, 12, 27)])
+def test_any_day_selects_the_same_week(connection, day):
+    add(connection, "2026-12-23", "Education", 4200)
+    spending = weekly_category_spending(connection, day)
+    assert (spending.week_start, spending.week_end) == (MONDAY, SUNDAY)
+    assert as_dict(spending)["Education"] == 4200
+
+
+def test_week_crossing_a_month(connection):
+    # Monday 2026-11-30 to Sunday 2026-12-06
+    add(connection, "2026-11-29", "Shopping", 9999)      # Sunday before: excluded
+    add(connection, "2026-11-30", "Shopping", 1000)
+    add(connection, "2026-12-06", "Groceries", 2500)
+    add(connection, "2026-12-07", "Groceries", 9999)     # Monday after: excluded
+    spending = weekly_category_spending(connection, date(2026, 12, 3))
+    assert (spending.week_start, spending.week_end) == ("2026-11-30", "2026-12-06")
+    assert as_dict(spending) == only(Shopping=1000, Groceries=2500)
+
+
+def test_week_crossing_a_year(connection):
+    # Monday 2025-12-29 to Sunday 2026-01-04
+    add(connection, "2025-12-28", "Transport", 9999)     # excluded
+    add(connection, "2025-12-31", "Eating out", 3000)
+    add(connection, "2026-01-04", "Eating out", 1500)
+    add(connection, "2026-01-05", "Transport", 9999)     # excluded
+    spending = weekly_category_spending(connection, date(2026, 1, 1))
+    assert (spending.week_start, spending.week_end) == ("2025-12-29", "2026-01-04")
+    assert as_dict(spending) == only(Eating_out=4500)
+
+
+def test_historical_week(connection):
+    add(connection, "2025-06-10", "Gym and fitness", 2000)   # Tuesday
+    add(connection, MONDAY, "Gym and fitness", 7777)          # current week: excluded
+    spending = weekly_category_spending(connection, date(2025, 6, 15))   # Sunday
+    assert (spending.week_start, spending.week_end) == ("2025-06-09", "2025-06-15")
+    assert as_dict(spending) == only(Gym_and_fitness=2000)
+
+
+def test_future_week_has_no_spending(connection):
+    add(connection, MONDAY, "Other", 100)
+    spending = weekly_category_spending(connection, date(2027, 1, 6))
+    assert spending.week_start == "2027-01-04"
+    assert spending.total_cents == 0
+
+
+# ---------------------------------------------------------------------------
+# Recalculated after changes (read fresh from the database each time)
+# ---------------------------------------------------------------------------
+
+def test_reflects_an_added_expense(connection):
+    add(connection, MONDAY, "Groceries", 1000)
+    assert as_dict(weekly_category_spending(connection, TODAY))["Groceries"] == 1000
+    add_expense(connection, "2026-12-22", "Groceries", "5.50", "", TODAY)
+    assert as_dict(weekly_category_spending(connection, TODAY))["Groceries"] == 1550
+
+
+def test_reflects_an_edited_amount(connection):
+    expense_id = add(connection, MONDAY, "Transport", 1000, "Train")
+    edit_expense(connection, expense_id, MONDAY, "Transport", "25.00", "Train", TODAY)
+    assert as_dict(weekly_category_spending(connection, TODAY))["Transport"] == 2500
+
+
+def test_reflects_an_edited_category(connection):
+    expense_id = add(connection, MONDAY, "Other", 1000, "Mystery")
+    edit_expense(connection, expense_id, MONDAY, "Shopping", "10.00", "Mystery", TODAY)
+    assert as_dict(weekly_category_spending(connection, TODAY)) == only(Shopping=1000)
+
+
+def test_reflects_an_expense_moved_to_another_week(connection):
+    expense_id = add(connection, MONDAY, "Education", 3000)
+    edit_expense(connection, expense_id, "2026-12-14", "Education", "30.00", "", TODAY)
+    assert weekly_category_spending(connection, TODAY).total_cents == 0
+    assert as_dict(weekly_category_spending(connection, date(2026, 12, 14)))["Education"] == 3000
+
+
+def test_reflects_a_deleted_expense(connection):
+    keep = add(connection, MONDAY, "Shopping", 1000)
+    gone = add(connection, MONDAY, "Shopping", 2500)
+    remove_expense(connection, gone)
+    spending = weekly_category_spending(connection, TODAY)
+    assert as_dict(spending)["Shopping"] == 1000
+    remove_expense(connection, keep)
+    assert weekly_category_spending(connection, TODAY).total_cents == 0
+
+
+# ===========================================================================
 # Feature 4: largest non-grocery purchase
-# ---------------------------------------------------------------------------
+# (Its own section and import, so it stays separate from Feature 5.)
+# ===========================================================================
+
+from analysis import largest_non_grocery_purchases  # noqa: E402
 
 
 def largest(connection, day: date = TODAY) -> list[tuple]:

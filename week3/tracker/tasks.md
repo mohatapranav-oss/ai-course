@@ -289,15 +289,17 @@ review and approval.
 | Done | Task | Status |
 |---|---|---|
 | [x] | 3.1 Tests first | Red stage reviewed and approved by the student |
-| [ ] | 3.2 Database: weekly_budgets table, budgets and totals | Implemented; awaiting manual verification |
-| [ ] | 3.3 budgets.py: weeks, status, percentage, summary, copying | Implemented; awaiting manual verification |
-| [ ] | 3.4 cli.py: selected week, options 5, 6 and 9 | Implemented; awaiting manual verification |
+| [x] | 3.2 Database: weekly_budgets table, budgets and totals | Implemented; approved by the student (2026-12-28) |
+| [x] | 3.3 budgets.py: weeks, status, percentage, summary, copying | Implemented; approved by the student (2026-12-28) |
+| [x] | 3.4 cli.py: selected week, options 5, 6 and 9 | Implemented; approved by the student (2026-12-28) |
 
 **Status (2026-12-22):** implemented test-first; the full suite passes
 (572 tests, including all 427 from Features 1 and 2). Before
 implementation, `test_selecting_a_future_week_still_forbids_future_expenses`
 was strengthened, at the student's request, to prove the future week is
 selected before the future expense date is refused.
+
+**Update (2026-12-28):** Feature 3 is complete and approved by the student.
 
 ### 3.1 Tests first
 - **Files:** `tests/test_budgets.py` (new), `tests/test_database.py`,
@@ -363,8 +365,59 @@ option 7 in demonstration mode before approving it.
   - Option 7 asks no questions; option 9 chooses the week.
 - **Menu test changes (because option 7 now exists):**
   `test_menu_shows_the_budget_options_only` no longer checks that option 7
-  is hidden (it still checks that option 8 is), and
-  `test_unbuilt_options_are_invalid` now checks "8" and "11" instead of "7".
+  is hidden, and `test_unbuilt_options_are_invalid` now checks "11", the
+  first unused number.
+
+# Feature 5: Spending Distribution Bar Chart
+
+Requirements: `../spec.md`, Feature 5, and menu option 8.
+Owner for this coursework: AI-assisted (tests and implementation), student
+review and approval.
+- **Updated with Feature 4:** `test_menu_shows_the_chart_option` used to
+  check that option 7 was hidden. It now checks that option 7 is shown,
+  just before option 8.
+
+| Done | Task | Status |
+|---|---|---|
+| [x] | 5.1 Tests first | Reviewed by the student; decisions approved (2026-12-23) |
+| [x] | 5.2 `database.category_totals` (SUM and GROUP BY) | Implemented; approved by the student (2026-12-28) |
+| [x] | 5.3 `analysis.py`: all nine categories for a week | Implemented; approved by the student (2026-12-28) |
+| [x] | 5.4 `charts.py`: create and show the bar chart | Implemented; approved by the student (2026-12-28) |
+| [x] | 5.5 `cli.py`: option 8 | Implemented; approved by the student (2026-12-28) |
+
+- **Implementation notes (2026-12-24):** all 60 Feature 5 tests pass, and
+  the full suite passes (746 tests). `analysis._week_filter` is now shared
+  by Features 4 and 5. The menu's invalid-choice message now reads "a
+  number from 1 to 10", because every number from 1 to 10 is an option.
+  `DEMO.md` lists the expected option 8 amounts for every demo week.
+
+- **Dependency:** Matplotlib 3.10.9 (and the libraries it needs) added to
+  `requirements.txt`, approved by the student.
+- **Tests:** data in `tests/test_analysis.py` and `tests/test_database.py`;
+  drawing in `tests/test_charts.py`; the menu in `tests/test_cli.py`.
+  `tests/conftest.py` selects Matplotlib's off-screen "Agg" backend, so
+  tests never open a window.
+- **Decisions in the tests (approved by the student on 2026-12-23):**
+  - Bar heights are whole cents. The vertical axis and the labels on the
+    bars show dollars (`format_cents`), so no money is ever a `float`.
+  - The chart title is "Spending by category" with the week's dates and
+    total; the axes are labelled "Category" and "Amount spent (AUD)".
+    Category labels are rotated so they do not overlap.
+  - All nine categories always appear, in the order of `CATEGORIES`,
+    including those at $0.00. Groceries are included.
+  - `charts.create_category_chart` returns a figure without opening a
+    window (used by the tests). `charts.show_category_chart` opens one,
+    waits until the user closes it, then always closes the figure.
+  - Option 8 also lists every category and amount in words, then opens
+    the chart window and says "Close the chart window to return to the
+    menu".
+  - For a week with no expenses, option 8 says so and does not open an
+    empty window. (`create_category_chart` still draws an empty week
+    safely, with nine $0.00 bars and a "No expenses" note.)
+  - If the chart cannot be displayed, a message is shown and the app
+    returns to the menu instead of crashing.
+
+**Update (2026-12-28):** Feature 5 is complete and approved by the student.
 
 ## Demonstration mode
 

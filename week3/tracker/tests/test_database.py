@@ -783,6 +783,59 @@ def test_budgets_survive_a_restart(tmp_path):
 
 
 # ---------------------------------------------------------------------------
+# Feature 5: category totals with SUM and GROUP BY
+# ---------------------------------------------------------------------------
+
+def test_category_totals_adds_up_each_category(connection, varied):
+    assert database.category_totals(connection, ExpenseFilter()) == {
+        "Groceries": 6000,       # 1000 + 5000: two transactions in one category
+        "Transport": 450,
+        "Eating out": 1250,
+        "Shopping": 9999,
+    }
+
+
+def test_category_totals_follows_the_date_filter(connection, varied):
+    january = ExpenseFilter(date_from="2026-01-01", date_to="2026-01-31")
+    assert database.category_totals(connection, january) == {
+        "Transport": 450,
+        "Eating out": 1250,
+    }
+
+
+def test_category_totals_leaves_out_categories_with_no_expenses(connection, varied):
+    totals = database.category_totals(connection, ExpenseFilter())
+    assert "Education" not in totals and "Other" not in totals
+
+
+def test_category_totals_is_empty_when_nothing_matches(connection, varied):
+    assert database.category_totals(connection, ExpenseFilter(date_from="2027-01-01")) == {}
+    assert database.category_totals(connection, ExpenseFilter()) != {}
+
+
+def test_category_totals_on_an_empty_database(connection):
+    assert database.category_totals(connection, ExpenseFilter()) == {}
+
+
+def test_category_totals_are_exact_integer_cents(connection):
+    for cents in (1, 2, 10, 33):
+        database.insert_expense(connection, "2026-12-21", "Other", cents, None)
+    totals = database.category_totals(connection, ExpenseFilter())
+    assert totals == {"Other": 46}
+    assert type(totals["Other"]) is int
+
+
+def test_category_totals_uses_sum_and_group_by_in_sqlite(connection, varied):
+    statements: list[str] = []
+    connection.set_trace_callback(statements.append)
+    database.category_totals(connection, ExpenseFilter(date_from="2026-01-01"))
+    connection.set_trace_callback(None)
+
+    [sql] = statements
+    assert "SUM(" in sql.upper() and "GROUP BY" in sql.upper()
+
+
+# ---------------------------------------------------------------------------
 # Feature 4: largest expenses, leaving one category out
 # ---------------------------------------------------------------------------
 

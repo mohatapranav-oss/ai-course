@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+import charts
 import cli
 import database
 import main
@@ -1209,14 +1210,15 @@ def test_menu_shows_the_budget_options_only(connection, today, type_inputs, caps
     for text in ["5. Set or update weekly budget", "6. View weekly budget summary",
                  "9. Select a week"]:
         assert text in menu
-    # Option 7 has its own menu test: test_menu_shows_the_largest_purchase_option.
-    # Feature 5 is not working yet, so option 8 is not shown.
-    assert "8." not in menu
+    # Options 7 and 8 have their own menu tests: see
+    # test_menu_shows_the_largest_purchase_option (Feature 4) and
+    # test_menu_shows_the_chart_option (Feature 5).
 
 
-# Option 8 (Feature 5) is not built yet, and 11 is past the end of the
-# menu. (0, 99, "abc", "" and "1.5" are in test_menu_handles_invalid_choice.)
-@pytest.mark.parametrize("choice", ["8", "11"])
+# Every number from 1 to 10 is now a menu option, so the first unused
+# number is checked. (0, 99, "abc", "" and "1.5" are in
+# test_menu_handles_invalid_choice.)
+@pytest.mark.parametrize("choice", ["11"])
 def test_unbuilt_options_are_invalid(connection, today, type_inputs, capsys, choice):
     type_inputs(choice, EXIT)
     cli.run_menu(connection, today)
@@ -1481,6 +1483,7 @@ def test_budgets_survive_restarting_the_app(tmp_path, today, type_inputs, capsys
     assert "$300.00" in summaries[1]
 
 
+
 # ---------------------------------------------------------------------------
 # Feature 4: largest non-grocery purchase (option 7)
 # ---------------------------------------------------------------------------
@@ -1604,3 +1607,139 @@ def test_largest_purchase_follows_adds_edits_and_deletes(connection, today, type
     assert "Shirt" in screens[1] and "$15.00" in screens[1] and "Train" not in screens[1]
     assert "Train" in screens[2] and "$20.00" in screens[2] and "Shirt" not in screens[2]
     assert "Shirt" in screens[3] and "Train" not in screens[3]
+
+
+# ---------------------------------------------------------------------------
+# Feature 5: spending distribution chart (option 8)
+# ---------------------------------------------------------------------------
+
+CHART = "8"
+CHART_WEEK = "Monday 2026-12-21 to Sunday 2026-12-27"
+
+
+@pytest.fixture
+def shown_charts(monkeypatch):
+    """Record each chart the CLI asks to show, instead of opening a window."""
+    shown: list = []
+    monkeypatch.setattr(charts, "show_category_chart", shown.append)
+    return shown
+
+
+def chart_totals(spending) -> dict[str, int]:
+    """Only the categories with spending, from one recorded chart."""
+    return {category: cents for category, cents in spending.totals if cents}
+
+
+def test_menu_shows_the_chart_option(connection, today, type_inputs, capsys):
+    type_inputs(EXIT)
+    cli.run_menu(connection, today)
+    menu = last_menu(capsys.readouterr().out)
+    assert "8. Display spending distribution chart" in menu
+    # Feature 4 is built, so option 7 now appears just before option 8.
+    assert menu.index("7. View largest non-grocery purchase") < menu.index("8. Display")
+
+
+def test_demo_menu_also_shows_the_chart_option(connection, today, type_inputs, capsys):
+    type_inputs(EXIT)
+    cli.run_menu(connection, today, demo=True)
+    output = capsys.readouterr().out
+    assert "DEMONSTRATION MODE" in output
+    assert "8. Display spending distribution chart" in last_menu(output)
+
+
+def test_chart_for_the_current_week(connection, today, type_inputs, capsys, shown_charts):
+    database.insert_expense(connection, "2026-12-21", "Groceries", 8540, "Weekly shop")
+    database.insert_expense(connection, "2026-12-22", "Groceries", 460, None)
+    database.insert_expense(connection, "2026-12-22", "Transport", 450, "Bus fare")
+    database.insert_expense(connection, "2026-12-14", "Shopping", 9999, "Last week")
+    type_inputs(CHART, EXIT)
+
+    cli.run_menu(connection, today)
+
+    [spending] = shown_charts
+    assert spending.week_start == "2026-12-21" and spending.week_end == "2026-12-27"
+    assert chart_totals(spending) == {"Groceries": 9000, "Transport": 450}
+    assert [category for category, _ in spending.totals] == list(CATEGORIES)
+
+
+def test_chart_screen_lists_every_category_in_words(
+    connection, today, type_inputs, capsys, shown_charts
+):
+    database.insert_expense(connection, "2026-12-21", "Groceries", 8540, "Weekly shop")
+    database.insert_expense(connection, "2026-12-22", "Transport", 450, "Bus fare")
+    type_inputs(CHART, EXIT)
+
+    cli.run_menu(connection, today)
+
+    screen = capsys.readouterr().out.split("Spending by category")[1]
+    assert CHART_WEEK in screen
+    for category in CATEGORIES:
+        assert category in screen
+    assert "$85.40" in screen and "$4.50" in screen and "$0.00" in screen
+    assert "$89.90" in screen                       # the week's total
+    assert "close the chart window to return to the menu" in screen.lower()
+
+
+def test_chart_for_a_week_with_no_expenses(connection, today, type_inputs, capsys, shown_charts):
+    database.insert_expense(connection, "2026-12-14", "Shopping", 9999, "Last week")
+    type_inputs(CHART, EXIT)
+
+    cli.run_menu(connection, today)
+
+    output = capsys.readouterr().out
+    assert shown_charts == []                       # no empty window is opened
+    assert f"No expenses were recorded in the week {CHART_WEEK}" in output
+    assert "invalid" not in output.lower()
+
+
+def test_chart_for_a_historical_week(connection, today, type_inputs, capsys, shown_charts):
+    database.insert_expense(connection, "2025-06-10", "Education", 4200, "Textbook")
+    database.insert_expense(connection, "2026-12-21", "Education", 100, "This week")
+    type_inputs(SELECT_WEEK, "2025-06-15", CHART, EXIT)
+
+    cli.run_menu(connection, today)
+
+    [spending] = shown_charts
+    assert spending.week_start == "2025-06-09"
+    assert chart_totals(spending) == {"Education": 4200}
+    assert "Monday 2025-06-09 to Sunday 2025-06-15" in capsys.readouterr().out
+
+
+def test_chart_follows_adds_edits_and_deletes(connection, today, type_inputs, shown_charts):
+    first = database.insert_expense(connection, "2026-12-21", "Transport", 1000, "Train")
+    type_inputs(
+        CHART,
+        ADD, "2026-12-22", "1", "5.50", "",                 # add Groceries $5.50
+        CHART,
+        EDIT, "2026-12-21", str(first), "", "", "20", "",   # Transport $10 -> $20
+        CHART,
+        DELETE, "2026-12-22", str(first + 1), "y",          # delete the Groceries
+        CHART,
+        EXIT,
+    )
+
+    cli.run_menu(connection, today)
+
+    assert [chart_totals(spending) for spending in shown_charts] == [
+        {"Transport": 1000},
+        {"Transport": 1000, "Groceries": 550},
+        {"Transport": 2000, "Groceries": 550},
+        {"Transport": 2000},
+    ]
+
+
+def test_chart_that_cannot_be_displayed_does_not_crash(
+    connection, today, type_inputs, capsys, monkeypatch
+):
+    def broken_show(spending):
+        raise RuntimeError("no display available")
+
+    monkeypatch.setattr(charts, "show_category_chart", broken_show)
+    database.insert_expense(connection, "2026-12-21", "Other", 100, None)
+    type_inputs(CHART, EXIT)
+
+    cli.run_menu(connection, today)
+
+    output = capsys.readouterr().out
+    assert "The chart could not be displayed" in output
+    assert "Goodbye." in output                     # back at the menu, then exit

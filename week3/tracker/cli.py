@@ -15,6 +15,7 @@ from typing import TypeVar
 
 import analysis
 import budgets
+import charts
 import database
 import search
 from expenses import add_expense, edit_expense, remove_expense
@@ -36,6 +37,7 @@ EXIT_CHOICE = "10"
 CANCEL = "0"
 NO_DESCRIPTION = "(no description)"
 LARGEST_HEADING = "Largest non-grocery purchase for the week"
+CHART_HEADING = "Spending by category for the week"
 DEMO_LABEL = (
     "*** DEMONSTRATION MODE: fictional data from demo_expenses.db. "
     "Your real expenses are not used or changed. ***\n"
@@ -50,9 +52,10 @@ Personal Expense Tracker
   5. Set or update weekly budget
   6. View weekly budget summary
   7. View largest non-grocery purchase
+  8. Display spending distribution chart
   9. Select a week (past, current or future)
  10. Exit
-Options 5, 6 and 7 apply to the selected week.
+Options 5, 6, 7 and 8 apply to the selected week.
 Type the number of an option and press Enter."""
 
 
@@ -989,6 +992,40 @@ def handle_largest_purchase(connection: sqlite3.Connection, selected_week: date)
 
 
 # ---------------------------------------------------------------------------
+# Spending distribution chart (Feature 5)
+# ---------------------------------------------------------------------------
+
+def handle_spending_chart(connection: sqlite3.Connection, selected_week: date) -> None:
+    """Show the selected week's spending per category, as a list and a chart.
+
+    A week with no expenses is described in words and no window is opened.
+    """
+    week = _format_week(selected_week)
+    spending = analysis.weekly_category_spending(connection, selected_week)
+    print(f"\n{CHART_HEADING} {week}")
+
+    if spending.total_cents == 0:
+        print(f"No expenses were recorded in the week {week}, so there is no chart to show.")
+        print("Choose option 9 to select another week, or option 1 to add an expense.")
+        return
+
+    width = max(len(category) for category, _ in spending.totals)
+    for category, cents in spending.totals:
+        print(f"  {category:<{width}}  {format_cents(cents):>12}")
+    print(f"  {'Total':<{width}}  {format_cents(spending.total_cents):>12}")
+
+    print("\nThe chart is opening in a new window.")
+    print("Close the chart window to return to the menu.")
+    try:
+        charts.show_category_chart(spending)
+    except Exception:  # noqa: BLE001 - any display problem must not crash the app
+        print(
+            "The chart could not be displayed on this computer. The amounts above "
+            "are the same as the chart would show."
+        )
+
+
+# ---------------------------------------------------------------------------
 # Main menu
 # ---------------------------------------------------------------------------
 
@@ -1017,6 +1054,7 @@ def run_menu(connection: sqlite3.Connection, today: date, demo: bool = False) ->
         "5": lambda: handle_set_budget(connection, selected_week),
         "6": lambda: handle_budget_summary(connection, selected_week),
         "7": lambda: handle_largest_purchase(connection, selected_week),
+        "8": lambda: handle_spending_chart(connection, selected_week),
         "9": select_week,
     }
     try:
@@ -1032,7 +1070,7 @@ def run_menu(connection: sqlite3.Connection, today: date, demo: bool = False) ->
             action = actions.get(choice)
             if action is None:
                 print(
-                    "Invalid choice. Please type 1, 2, 3, 4, 5, 6, 7, 9 or "
+                    "Invalid choice. Please type a number from 1 to "
                     f"{EXIT_CHOICE} and press Enter."
                 )
                 continue

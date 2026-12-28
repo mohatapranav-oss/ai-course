@@ -1,8 +1,14 @@
 """Shared pytest fixtures. pytest loads this file automatically."""
 
+import os
 from datetime import date
 
 import pytest
+
+# Draw charts off-screen during tests: Matplotlib's "Agg" backend can only
+# draw to memory or files, so no test can ever open a window. This must be
+# set before anything imports Matplotlib, and conftest.py is loaded first.
+os.environ["MPLBACKEND"] = "Agg"
 
 import database
 

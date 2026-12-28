@@ -295,6 +295,24 @@ def has_budgets(connection: sqlite3.Connection) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# Spending by category (Feature 5)
+# ---------------------------------------------------------------------------
+
+def category_totals(connection: sqlite3.Connection, conditions: ExpenseFilter) -> dict[str, int]:
+    """Return {category: total cents} for matching expenses (SUM ... GROUP BY).
+
+    Categories with no matching expenses are not included. SQLite adds up
+    the integer cents, so the totals are exact and no rows are loaded.
+    """
+    where, values = _where_clause(conditions)
+    rows = connection.execute(
+        f"SELECT category, SUM(amount_cents) FROM expenses {where} GROUP BY category",
+        values,
+    ).fetchall()
+    return {category: total for category, total in rows}
+
+
+# ---------------------------------------------------------------------------
 # Largest purchase (Feature 4)
 # ---------------------------------------------------------------------------
 
