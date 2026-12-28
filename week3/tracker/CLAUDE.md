@@ -1,8 +1,9 @@
 # Personal Expense Tracker
 
 ## Project overview
-A local, offline command-line app for recording expenses and tracking them
-against a weekly AUD budget. Built with Python 3.10 and SQLite.
+A local, offline app for recording expenses and tracking them against a
+weekly AUD budget, used from the command line or from a web page served by
+the same computer. Built with Python 3.10 and SQLite.
 
 This is a learning project. The student owns the design and writes the
 important code. Claude acts as tutor and reviewer first, implementer second.
@@ -10,6 +11,8 @@ The goal is to learn software engineering, Python, SQLite and test-driven
 development.
 
 - Requirements: `../spec.md` (do not edit without approval)
+- Web appearance: follow `DESIGN.md` and reuse the classes in
+  `web/static/style.css`
 - Current work: `tasks.md`
 
 ## Repository structure
@@ -25,6 +28,9 @@ The Git root is two levels up (`ai-course/`). Only change files in
 - `analysis.py`: category totals and largest purchase
 - `charts.py`: the only file that imports Matplotlib
 - `database.py`: the only file that contains SQL
+- `web_app.py`: starts the web interface on this computer only
+- `web/`: web routes, templates, CSS and JavaScript. Routes call the
+  modules above; no SQL and no calculations are repeated in JavaScript
 - `seed_demo.py`: fictional demonstration data in `demo_expenses.db`
   (see `DEMO.md`); never writes to any other file
 - `tests/`: one test file per module
@@ -37,7 +43,12 @@ The Git root is two levels up (`ai-course/`). Only change files in
 - Calculate budget status from integer cents, not a rounded percentage.
 - Deleting an expense requires confirmation.
 - Invalid input shows a helpful message and never crashes the app.
-- No AI APIs, backend servers, paid services or network access.
+- No AI APIs, paid services or anything else that costs money.
+- No remote servers or network access. The only server allowed is the web
+  interface, listening on 127.0.0.1. Store every script, style, font and
+  icon in the project so it works without an internet connection.
+- The web interface shows descriptions as plain text, requires its request
+  token for every change, and keeps Flask's debugger off.
 
 ## User experience
 Assume the user has no programming or database knowledge.
@@ -107,6 +118,8 @@ Run from `week3/tracker/` in PowerShell. These work once task 1.0 is complete;
     python main.py
     python main.py --demo     (fictional data in demo_expenses.db)
     python seed_demo.py       (rebuild the demonstration data)
+    python web_app.py --demo  (web interface, fictional data)
+    python web_app.py         (web interface, your own data)
     python -m pytest
     python -m pytest tests/test_validation.py -v
 

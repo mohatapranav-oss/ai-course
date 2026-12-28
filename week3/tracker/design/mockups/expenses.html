@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expenses · Design mockup</title><link rel="stylesheet" href="../../web/static/style.css"></head>
+<body>
+<header class="topbar"><button type="button" class="button secondary">Menu</button><span class="brand">Expense Tracker</span></header>
+<nav class="sidebar" aria-label="Main"><span class="brand">Expense Tracker</span><ul><li><a href="#" >Dashboard</a></li><li><a href="#" aria-current=page>Expenses</a></li><li><a href="#" >Budgets</a></li><li><a href="#" >Analytics</a></li></ul>
+<button type="button" class="button quiet">Use dark colours</button></nav>
+<main>
+<div class="banner"><p><strong>Demonstration mode.</strong> Fictional data. Your real expenses are not opened.</p>
+<button type="button" class="button quiet">Regenerate data</button></div>
+<div class="page-header"><h1>Expenses</h1><button type="button" class="button primary">Add expense</button></div>
+<div class="toolbar">
+<div class="field grow"><label>Search descriptions<input class="input" type="search" placeholder="For example, coffee"></label></div>
+<div class="field "><label>Date<select class="input"><option>Month</option><option>Any date</option><option>Exact date</option><option>Date range</option><option>Recent period</option></select></label></div>
+<div class="field "><label>Category<select class="input"><option>Groceries</option><option>Transport</option><option selected>Eating out</option><option>Outings and entertainment</option><option>Education</option><option>Gym and fitness</option><option>Shopping</option><option>Household essentials</option><option>Other</option></select></label></div>
+<div class="field "><label>Amount<select class="input"><option>Any amount</option><option>Exact amount</option><option>Amount range</option></select></label></div>
+<div class="field "><label>Expense ID<input class="input num" inputmode="numeric" size="6"></label></div>
+<div class="field phone-only"><label>Sort by<select class="input"><option>Newest date first</option><option>Oldest date first</option><option>Largest amount first</option><option>Smallest amount first</option><option>Category A to Z</option></select></label></div>
+</div>
+<div class="filters"><span class="chip">Month: December 2026<button type="button" class="button quiet" aria-label="Remove filter Month: December 2026">×</button></span><span class="chip">Category: Eating out<button type="button" class="button quiet" aria-label="Remove filter Category: Eating out">×</button></span><button type="button" class="button quiet">Clear all filters</button>
+<span class="muted push">17 matching expenses</span></div>
+<div class="workspace has-panel"><div><div class="table-wrap"><table class="table"><colgroup><col class="col-id"><col class="col-date">
+<col class="col-category"><col><col class="col-amount"><col class="col-actions"></colgroup>
+<thead><tr><th class="id"><button type="button" class="sort">ID</button></th><th aria-sort="descending"><button type="button" class="sort">Date ↓</button></th>
+<th><button type="button" class="sort">Category</button></th><th>Description</th><th class="amount"><button type="button" class="sort">Amount</button></th>
+<th class="actions-head"><span class="visually-hidden">Actions</span></th></tr></thead>
+<tbody><tr>
+<td class="id num">290</td><td class="date num">26 Dec 2026</td>
+<td class="category">Eating out</td>
+<td class="description" title="Bakery snack">Bakery snack</td>
+<td class="amount num">$11.39</td>
+<td class="row-actions"><button type="button" class="button quiet" aria-label="View expense 290">View</button><button type="button" class="button quiet" aria-label="Edit expense 290">Edit</button><button type="button" class="button quiet" aria-label="Delete expense 290">Delete</button></td></tr><tr>
+<td class="id num">277</td><td class="date num">23 Dec 2026</td>
+<td class="category">Eating out</td>
+<td class="description" title="Takeaway dinner">Takeaway dinner</td>
+<td class="amount num">$8.13</td>
+<td class="row-actions"><button type="button" class="button quiet" aria-label="View expense 277">View</button><button type="button" class="button quiet" aria-label="Edit expense 277">Edit</button><button type="button" class="button quiet" aria-label="Delete expense 277">Delete</button></td></tr><tr aria-selected="true">
+<td class="id num">267</td><td class="date num">21 Dec 2026</td>
+<td class="category">Eating out</td>
+<td class="description muted" title="No description">No description</td>
+<td class="amount num">$11.63</td>
+<td class="row-actions"><button type="button" class="button quiet" aria-label="View expense 267">View</button><button type="button" class="button quiet" aria-label="Edit expense 267">Edit</button><button type="button" class="button quiet" aria-label="Delete expense 267">Delete</button></td></tr><tr>
+<td class="id num">263</td><td class="date num">20 Dec 2026</td>
+<td class="category">Eating out</td>
+<td class="description" title="Lunch with friends">Lunch with friends</td>
+<td class="amount num">$11.69</td>
+<td class="row-actions"><button type="button" class="button quiet" aria-label="View expense 263">View</button><button type="button" class="button quiet" aria-label="Edit expense 263">Edit</button><button type="button" class="button quiet" aria-label="Delete expense 263">Delete</button></td></tr><tr>
+<td class="id num">261</td><td class="date num">20 Dec 2026</td>
+<td class="category">Eating out</td>
+<td class="description" title="Lunch with friends">Lunch with friends</td>
+<td class="amount num">$12.87</td>
+<td class="row-actions"><button type="button" class="button quiet" aria-label="View expense 261">View</button><button type="button" class="button quiet" aria-label="Edit expense 261">Edit</button><button type="button" class="button quiet" aria-label="Delete expense 261">Delete</button></td></tr><tr>
+<td class="id num">256</td><td class="date num">19 Dec 2026</td>
+<td class="category">Eating out</td>
+<td class="description muted" title="No description">No description</td>
+<td class="amount num">$5.07</td>
+<td class="row-actions"><button type="button" class="button quiet" aria-label="View expense 256">View</button><button type="button" class="button quiet" aria-label="Edit expense 256">Edit</button><button type="button" class="button quiet" aria-label="Delete expense 256">Delete</button></td></tr><tr>
+<td class="id num">249</td><td class="date num">18 Dec 2026</td>
+<td class="category">Eating out</td>
+<td class="description" title="Lunch with friends">Lunch with friends</td>
+<td class="amount num">$10.01</td>
+<td class="row-actions"><button type="button" class="button quiet" aria-label="View expense 249">View</button><button type="button" class="button quiet" aria-label="Edit expense 249">Edit</button><button type="button" class="button quiet" aria-label="Delete expense 249">Delete</button></td></tr><tr>
+<td class="id num">246</td><td class="date num">17 Dec 2026</td>
+<td class="category">Eating out</td>
+<td class="description" title="Lunch with friends">Lunch with friends</td>
+<td class="amount num">$5.33</td>
+<td class="row-actions"><button type="button" class="button quiet" aria-label="View expense 246">View</button><button type="button" class="button quiet" aria-label="Edit expense 246">Edit</button><button type="button" class="button quiet" aria-label="Delete expense 246">Delete</button></td></tr><tr>
+<td class="id num">245</td><td class="date num">16 Dec 2026</td>
+<td class="category">Eating out</td>
+<td class="description" title="Lunch with friends">Lunch with friends</td>
+<td class="amount num">$6.36</td>
+<td class="row-actions"><button type="button" class="button quiet" aria-label="View expense 245">View</button><button type="button" class="button quiet" aria-label="Edit expense 245">Edit</button><button type="button" class="button quiet" aria-label="Delete expense 245">Delete</button></td></tr><tr>
+<td class="id num">229</td><td class="date num">12 Dec 2026</td>
+<td class="category">Eating out</td>
+<td class="description muted" title="No description">No description</td>
+<td class="amount num">$3.23</td>
+<td class="row-actions"><button type="button" class="button quiet" aria-label="View expense 229">View</button><button type="button" class="button quiet" aria-label="Edit expense 229">Edit</button><button type="button" class="button quiet" aria-label="Delete expense 229">Delete</button></td></tr><tr>
+<td class="id num">223</td><td class="date num">11 Dec 2026</td>
+<td class="category">Eating out</td>
+<td class="description muted" title="No description">No description</td>
+<td class="amount num">$4.76</td>
+<td class="row-actions"><button type="button" class="button quiet" aria-label="View expense 223">View</button><button type="button" class="button quiet" aria-label="Edit expense 223">Edit</button><button type="button" class="button quiet" aria-label="Delete expense 223">Delete</button></td></tr><tr>
+<td class="id num">221</td><td class="date num">11 Dec 2026</td>
+<td class="category">Eating out</td>
+<td class="description" title="Takeaway dinner">Takeaway dinner</td>
+<td class="amount num">$8.41</td>
+<td class="row-actions"><button type="button" class="button quiet" aria-label="View expense 221">View</button><button type="button" class="button quiet" aria-label="Edit expense 221">Edit</button><button type="button" class="button quiet" aria-label="Delete expense 221">Delete</button></td></tr><tr>
+<td class="id num">218</td><td class="date num">9 Dec 2026</td>
+<td class="category">Eating out</td>
+<td class="description" title="Lunch with friends">Lunch with friends</td>
+<td class="amount num">$8.12</td>
+<td class="row-actions"><button type="button" class="button quiet" aria-label="View expense 218">View</button><button type="button" class="button quiet" aria-label="Edit expense 218">Edit</button><button type="button" class="button quiet" aria-label="Delete expense 218">Delete</button></td></tr><tr>
+<td class="id num">207</td><td class="date num">8 Dec 2026</td>
+<td class="category">Eating out</td>
+<td class="description" title="Bakery snack">Bakery snack</td>
+<td class="amount num">$13.18</td>
+<td class="row-actions"><button type="button" class="button quiet" aria-label="View expense 207">View</button><button type="button" class="button quiet" aria-label="Edit expense 207">Edit</button><button type="button" class="button quiet" aria-label="Delete expense 207">Delete</button></td></tr><tr>
+<td class="id num">198</td><td class="date num">4 Dec 2026</td>
+<td class="category">Eating out</td>
+<td class="description" title="Takeaway dinner">Takeaway dinner</td>
+<td class="amount num">$7.84</td>
+<td class="row-actions"><button type="button" class="button quiet" aria-label="View expense 198">View</button><button type="button" class="button quiet" aria-label="Edit expense 198">Edit</button><button type="button" class="button quiet" aria-label="Delete expense 198">Delete</button></td></tr><tr>
+<td class="id num">193</td><td class="date num">2 Dec 2026</td>
+<td class="category">Eating out</td>
+<td class="description" title="Bakery snack">Bakery snack</td>
+<td class="amount num">$14.21</td>
+<td class="row-actions"><button type="button" class="button quiet" aria-label="View expense 193">View</button><button type="button" class="button quiet" aria-label="Edit expense 193">Edit</button><button type="button" class="button quiet" aria-label="Delete expense 193">Delete</button></td></tr><tr>
+<td class="id num">188</td><td class="date num">2 Dec 2026</td>
+<td class="category">Eating out</td>
+<td class="description" title="Lunch with friends">Lunch with friends</td>
+<td class="amount num">$12.59</td>
+<td class="row-actions"><button type="button" class="button quiet" aria-label="View expense 188">View</button><button type="button" class="button quiet" aria-label="Edit expense 188">Edit</button><button type="button" class="button quiet" aria-label="Delete expense 188">Delete</button></td></tr></tbody></table></div>
+<div class="pagination"><button type="button" class="button secondary" disabled>Previous</button>
+<span class="muted">Page 1 of 1</span>
+<button type="button" class="button secondary" disabled>Next</button></div></div><aside class="panel" aria-label="Expense details">
+<div class="panel-header"><h2>Expense 267</h2><button type="button" class="button quiet">Close</button></div>
+<div class="field "><label>Date<input class="input" type="date" value="2026-12-21"></label></div>
+<div class="field "><label>Category<select class="input"><option>Groceries</option><option>Transport</option><option selected>Eating out</option><option>Outings and entertainment</option><option>Education</option><option>Gym and fitness</option><option>Shopping</option><option>Household essentials</option><option>Other</option></select></label></div>
+<div class="field "><label>Amount (AUD)<input class="input num" inputmode="decimal" value="11.63"></label></div>
+<div class="field "><label>Description (optional)<input class="input" value=""></label></div>
+<div class="actions"><button type="button" class="button primary">Save changes</button>
+<button type="button" class="button secondary">Cancel</button>
+<button type="button" class="button quiet push">Delete</button></div></aside></div>
+</main></body></html>

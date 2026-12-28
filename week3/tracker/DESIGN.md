@@ -1,0 +1,156 @@
+# Design system: Minimalist Financial Workspace
+
+A working tool for one person's money. It should read like a well-kept
+ledger: quiet, compact and exact. All styles live in
+`web/static/style.css`; pages reuse its classes and never set their own
+colours, sizes or spacing.
+
+## Principles
+
+1. **One number leads each screen.** On the dashboard it is what remains of
+   the weekly budget.
+2. **Lines before boxes.** Separate content with dividers and space. A
+   bordered panel is used only for overlays and the table.
+3. **Colour means something.** Green is an action or a healthy budget, amber
+   is a warning, red is an overspend, an error or a deletion.
+4. **Words with colour.** A status is always written out.
+5. **No decoration.** No gradients, glass effects, emoji, filler text or
+   icons that only decorate.
+
+## Colour
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--bg` | #F7F7F4 | #141815 | Page background |
+| `--surface` | #FFFFFF | #1B201C | Table, panel, dialog, fields |
+| `--text` | #202722 | #E6EAE6 | Primary text and figures |
+| `--muted` | #636B65 | #A3ACA4 | Labels and secondary text |
+| `--border` | #E1E5DF | #2E352F | Dividers (decorative only) |
+| `--control` | #858D86 | #6F7A72 | Edges of fields and buttons |
+| `--accent` | #245C46 | #7FC4A3 | Primary action, links, healthy bar |
+| `--on-accent` | #FFFFFF | #10231A | Text on the accent |
+| `--warning` | #A66A16 | #E0A95A | Warning bars and markers |
+| `--warning-text` | #8A5710 | #E0A95A | Warning words |
+| `--error` | #B42318 | #F2827A | Errors, overspending, delete |
+| `--hover` | #F1F2EE | #232A25 | Row and navigation hover |
+| `--selected` | #E8F0EB | #21342A | Open row, current page |
+
+`#A66A16` reaches only 4.2:1 to 4.5:1 on the light backgrounds, so words use
+`--warning-text`. `--border` is too faint to mark out a control, so fields
+and buttons use `--control` (3:1).
+
+## Typography
+
+IBM Plex Sans for the interface, IBM Plex Mono for money, dates in tables and
+ID numbers. Both are stored in `web/static/fonts/` (SIL Open Font License,
+`OFL.txt`). Weights: 400, 500, 600.
+
+| Token | Size / line | Use |
+|---|---|---|
+| `--t-xs` | 12 / 16 | Column headings, captions |
+| `--t-sm` | 13 / 20 | Table cells, secondary text |
+| `--t-md` | 14 / 20 | Body text, controls |
+| `--t-lg` | 16 / 24 | Section headings |
+| `--t-xl` | 20 / 28 | Page titles |
+| `--t-figure` | 24 / 32 | Supporting figures |
+| `--t-hero` | 44 / 52 | The leading figure (36 on phones) |
+
+Money is always right-aligned in columns, with tabular figures and two
+decimal places, exactly as the Python code formats it.
+
+## Spacing and shape
+
+Steps of 4px: `--s1` 4, `--s2` 8, `--s3` 12, `--s4` 16, `--s5` 24,
+`--s6` 32, `--s7` 48. Corners: 4px on controls, 6px on panels. A shadow is
+used only for things floating above the page (menu, drawer, dialog, toast).
+
+## Buttons
+
+| Level | Look | Use |
+|---|---|---|
+| Primary | Filled accent | The one main action on a screen |
+| Secondary | Outlined | Other actions |
+| Quiet | Text only | Row actions, closing, removing a filter |
+| Danger | Filled red | Only the final confirmation of a deletion or reset |
+
+Labels are verbs in plain words ("Add expense", not "New +"). A button that
+does nothing yet is not shown. Height 32px, 44px on touch screens.
+
+## Tables
+
+- Columns: ID, Date, Category, Description, Amount, Actions.
+- Rows 36px; sticky header; 1px dividers; no stripes.
+- A sortable heading is a button showing an arrow and setting `aria-sort`.
+- Amounts are right-aligned in Plex Mono.
+- Long descriptions are cut with an ellipsis; the full text is in the side
+  panel.
+- Row actions appear on hover or keyboard focus, and always on phones and
+  touch screens. Each has a spoken name that includes the expense number.
+- On phones the headings are hidden, so a "Sort by" list replaces them.
+- On tablets the ID column is hidden; the side panel still shows the ID.
+- Above the table: search, filters and the match count. Each active filter is
+  listed with a remove button, plus "Clear all filters".
+- Below: "Previous", page position and "Next".
+
+## Side panel
+
+Viewing and editing happen beside the table, so the search, page and scroll
+position stay as they were. Its open row is highlighted. From 1280px it sits
+next to the table; narrower, it slides over it; on phones it fills the
+screen. Escape closes it and focus returns to the row.
+
+## Forms
+
+Labels sit above fields. Optional fields say "(optional)". Money fields are
+text fields with a decimal keyboard, so nothing is rounded by the browser.
+An error sits under its field, in words, with the typed value kept.
+
+## Charts
+
+- Horizontal bars, one colour, in the order of the central category list, so
+  long names stay readable.
+- Every category appears, including $0.00, with its amount written beside it.
+- The same figures are always available as text.
+- No gradients, 3-D, animation on load or legends for a single series.
+- Money is converted to text by Python, never calculated in JavaScript.
+
+## Budget progress
+
+A thin bar with "percent used" and "spent of budget" in words. Accent for
+"Within budget", amber for "Approaching limit", red for "Budget exhausted"
+and "Budget exceeded". The colour follows the status from Python, never the
+rounded percentage.
+
+## Light and dark
+
+Both use the same tokens; components never name a colour. The first visit
+follows the computer's setting, and the choice is remembered. Dark mode uses
+lighter accents and no pure black.
+
+## Responsive layout
+
+| Width | Layout |
+|---|---|
+| 1280px and up | Sidebar (208px), content, side panel beside the table |
+| 1100 to 1279px | Sidebar, content, side panel over the table |
+| 761 to 1099px | Top bar and menu; full-width table; side panel over it |
+| 760px and below | Top bar and menu; one column; table rows stack |
+
+The page never scrolls sideways.
+
+## States
+
+- **Loading:** grey placeholder rows; a spinner inside a busy button.
+- **Empty:** what is empty, why, and the one action that helps.
+- **Error:** what went wrong and what to do, next to where it happened.
+- **Success:** a short message at the bottom corner, announced to screen
+  readers, gone after a few seconds.
+
+## Accessibility
+
+- Text contrast at least 4.5:1; control edges and bars at least 3:1.
+- Everything works with a keyboard, with a visible focus ring, a skip link
+  and a logical order.
+- Real headings, tables, labels and buttons; icons are hidden from screen
+  readers and never the only label.
+- Zoom to 200% without loss; respect "reduce motion".

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · Design mockup</title><link rel="stylesheet" href="../../web/static/style.css"></head>
+<body>
+<header class="topbar"><button type="button" class="button secondary">Menu</button><span class="brand">Expense Tracker</span></header>
+<nav class="sidebar" aria-label="Main"><span class="brand">Expense Tracker</span><ul><li><a href="#" aria-current=page>Dashboard</a></li><li><a href="#" >Expenses</a></li><li><a href="#" >Budgets</a></li><li><a href="#" >Analytics</a></li></ul>
+<button type="button" class="button quiet">Use light colours</button></nav>
+<main>
+<div class="banner"><p><strong>Demonstration mode.</strong> Fictional data. Your real expenses are not opened.</p>
+<button type="button" class="button quiet">Regenerate data</button></div>
+<div class="page-header">
+<div><h1>28 Dec – 3 Jan 2027</h1>
+<span class="note">This week</span></div>
+<div class="actions"><button type="button" class="button secondary">‹ Previous week</button>
+<button type="button" class="button secondary">Next week ›</button>
+<button type="button" class="button primary">Add expense</button></div></div>
+<div class="summary"><div class="hero is-ok"><div class="hero-label">Left to spend this week</div>
+<div class="hero-figure">$154.50</div>
+<progress class="meter" max="100" value="38" aria-label="Budget used"></progress>
+<div class="meter-caption"><span><span class="status">Within budget</span> · 38% used</span>
+<span><span class="num">$95.50</span> spent of <span class="num">$250.00</span></span></div></div>
+<dl class="facts"><div><dt>Expenses this week</dt><dd class="num">6</dd></div>
+<div><dt>Weekly budget</dt><dd class="num">$250.00</dd></div></dl></div>
+<div class="split">
+<section class="section"><h2>Spending by category</h2><div class="bars"><span>Groceries</span><svg preserveAspectRatio="none" viewBox="0 0 100 12" aria-hidden="true"><rect class="track" x="0" y="5" width="100" height="2"/><rect x="0" y="1" height="10" width="0"/></svg><span class="num">$0.00</span><span>Transport</span><svg preserveAspectRatio="none" viewBox="0 0 100 12" aria-hidden="true"><rect class="track" x="0" y="5" width="100" height="2"/><rect x="0" y="1" height="10" width="0"/></svg><span class="num">$0.00</span><span>Eating out</span><svg preserveAspectRatio="none" viewBox="0 0 100 12" aria-hidden="true"><rect class="track" x="0" y="5" width="100" height="2"/><rect x="0" y="1" height="10" width="0"/></svg><span class="num">$0.00</span><span>Outings and entertainment</span><svg preserveAspectRatio="none" viewBox="0 0 100 12" aria-hidden="true"><rect class="track" x="0" y="5" width="100" height="2"/><rect x="0" y="1" height="10" width="56"/></svg><span class="num">$13.28</span><span>Education</span><svg preserveAspectRatio="none" viewBox="0 0 100 12" aria-hidden="true"><rect class="track" x="0" y="5" width="100" height="2"/><rect x="0" y="1" height="10" width="100"/></svg><span class="num">$23.53</span><span>Gym and fitness</span><svg preserveAspectRatio="none" viewBox="0 0 100 12" aria-hidden="true"><rect class="track" x="0" y="5" width="100" height="2"/><rect x="0" y="1" height="10" width="38"/></svg><span class="num">$9.13</span><span>Shopping</span><svg preserveAspectRatio="none" viewBox="0 0 100 12" aria-hidden="true"><rect class="track" x="0" y="5" width="100" height="2"/><rect x="0" y="1" height="10" width="70"/></svg><span class="num">$16.61</span><span>Household essentials</span><svg preserveAspectRatio="none" viewBox="0 0 100 12" aria-hidden="true"><rect class="track" x="0" y="5" width="100" height="2"/><rect x="0" y="1" height="10" width="98"/></svg><span class="num">$23.26</span><span>Other</span><svg preserveAspectRatio="none" viewBox="0 0 100 12" aria-hidden="true"><rect class="track" x="0" y="5" width="100" height="2"/><rect x="0" y="1" height="10" width="41"/></svg><span class="num">$9.69</span></div></section>
+<section class="section"><h2>Largest non-grocery purchase</h2><p>Textbook</p><p class="num figure">$23.53</p><p class="note">Education · 28 Dec 2026</p></section></div>
+<section class="section"><h2>Recent expenses</h2><div class="table-wrap"><table class="table"><colgroup><col class="col-id"><col class="col-date">
+<col class="col-category"><col><col class="col-amount"></colgroup>
+<thead><tr><th class="id"><button type="button" class="sort">ID</button></th><th aria-sort="descending"><button type="button" class="sort">Date ↓</button></th>
+<th><button type="button" class="sort">Category</button></th><th>Description</th><th class="amount"><button type="button" class="sort">Amount</button></th>
+</tr></thead>
+<tbody><tr>
+<td class="id num">300</td><td class="date num">28 Dec 2026</td>
+<td class="category">Outings and entertainment</td>
+<td class="description" title="Concert">Concert</td>
+<td class="amount num">$13.28</td>
+</tr><tr>
+<td class="id num">299</td><td class="date num">28 Dec 2026</td>
+<td class="category">Gym and fitness</td>
+<td class="description" title="Gym visit">Gym visit</td>
+<td class="amount num">$9.13</td>
+</tr><tr>
+<td class="id num">298</td><td class="date num">28 Dec 2026</td>
+<td class="category">Education</td>
+<td class="description" title="Textbook">Textbook</td>
+<td class="amount num">$23.53</td>
+</tr><tr>
+<td class="id num">297</td><td class="date num">28 Dec 2026</td>
+<td class="category">Household essentials</td>
+<td class="description" title="Cleaning supplies">Cleaning supplies</td>
+<td class="amount num">$23.26</td>
+</tr><tr>
+<td class="id num">296</td><td class="date num">28 Dec 2026</td>
+<td class="category">Shopping</td>
+<td class="description muted" title="No description">No description</td>
+<td class="amount num">$16.61</td>
+</tr></tbody></table></div>
+<div class="pagination"><span class="muted">Newest 5 of 6 this week</span>
+<button type="button" class="button quiet">View all expenses</button></div></section>
+</main></body></html>

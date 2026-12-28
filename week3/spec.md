@@ -314,6 +314,11 @@ required for the initial implementation.
 
 Version 1 will use a command-line interface.
 
+A web interface (added after Version 1) offers the same features in a
+browser. It is served only to the same computer (127.0.0.1), works without
+an internet connection, and uses the same database and Python rules as the
+command-line interface, which remains available.
+
 Proposed main menu:
 
 1. Add expense
@@ -341,6 +346,8 @@ During development, the menu shows only working options.
 
 - Python
 - SQLite using Python's sqlite3 module
+- Flask, HTML, CSS and JavaScript for the local web interface
+- Chart.js, stored in the project, for web charts
 - Matplotlib for spending visualisation
 - pytest for automated testing
 - Git and GitHub for version control
@@ -441,7 +448,8 @@ Version 1 will not include:
 - External APIs or API keys.
 - Cloud synchronisation.
 - User accounts or authentication.
-- A web application or graphical desktop interface.
+- A hosted or remotely accessible web application, or a graphical
+  desktop interface (the local web interface in Section 4 is in scope).
 - Multiple currencies.
 - Refunds or negative transactions. Users can edit the
   original expense instead.

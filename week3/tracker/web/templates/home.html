@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header"><h1>Dashboard</h1></div>
+
+{% if outdated %}
+<section class="notice" id="outdated-notice" aria-labelledby="outdated-title">
+  <h2 id="outdated-title">Your demonstration data may be out of date</h2>
+  <p>There are no expenses for the current week. The data was probably created in an earlier week. Nothing has been changed. Would you like to keep it, or regenerate it for this week?</p>
+  <div class="actions">
+    <button type="button" class="button secondary" id="keep-demo">Keep my demonstration data</button>
+    <button type="button" class="button primary" data-regenerate>Regenerate demonstration data</button>
+  </div>
+</section>
+{% endif %}
+
+<dl class="facts">
+  <div>
+    <dt>Current week</dt>
+    <dd>{{ week_start }}</dd>
+    <dd class="note">to {{ week_end }}</dd>
+  </div>
+  <div>
+    <dt>Your records</dt>
+    {% if stored %}
+    <dd>{{ "{:,}".format(stored) }} {{ "expense" if stored == 1 else "expenses" }} stored</dd>
+    <dd class="note">Read from {{ database_name }}</dd>
+    {% else %}
+    <dd>No expenses are stored yet</dd>
+    <dd class="note">Records will be saved in {{ database_name }}</dd>
+    {% endif %}
+  </div>
+</dl>
+
+<section class="section">
+  <h2>Adding and finding expenses</h2>
+  <p>This first version of the web app does not show spending or let you change expenses yet. For now, use the command-line app:</p>
+  <p><code>python main.py{% if demo %} --demo{% endif %}</code></p>
+</section>
+{% endblock %}

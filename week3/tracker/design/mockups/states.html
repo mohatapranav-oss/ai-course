@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Component states · Design mockup</title><link rel="stylesheet" href="../../web/static/style.css"></head>
+<body>
+<header class="topbar"><button type="button" class="button secondary">Menu</button><span class="brand">Expense Tracker</span></header>
+<nav class="sidebar" aria-label="Main"><span class="brand">Expense Tracker</span><ul><li><a href="#" >Dashboard</a></li><li><a href="#" >Expenses</a></li><li><a href="#" >Budgets</a></li><li><a href="#" >Analytics</a></li></ul>
+<button type="button" class="button quiet">Use dark colours</button></nav>
+<main>
+<div class="banner"><p><strong>Demonstration mode.</strong> Fictional data. Your real expenses are not opened.</p>
+<button type="button" class="button quiet">Regenerate data</button></div>
+<div class="page-header"><h1>Component states</h1></div>
+<div class="split"><section class="section"><h2>Approaching limit</h2><div class="hero is-warning"><div class="hero-label">Left to spend this week</div>
+<div class="hero-figure">$60.00</div>
+<progress class="meter" max="100" value="80" aria-label="Budget used"></progress>
+<div class="meter-caption"><span><span class="status">Approaching limit</span> · 80% used</span>
+<span><span class="num">$240.00</span> spent of <span class="num">$300.00</span></span></div></div></section><section class="section"><h2>Budget exhausted</h2><div class="hero is-over"><div class="hero-label">Left to spend this week</div>
+<div class="hero-figure">$0.00</div>
+<progress class="meter" max="100" value="100" aria-label="Budget used"></progress>
+<div class="meter-caption"><span><span class="status">Budget exhausted</span> · 100% used</span>
+<span><span class="num">$250.00</span> spent of <span class="num">$250.00</span></span></div></div></section><section class="section"><h2>Budget exceeded</h2><div class="hero is-over"><div class="hero-label">Over budget by</div>
+<div class="hero-figure">$36.45</div>
+<progress class="meter" max="100" value="100" aria-label="Budget used"></progress>
+<div class="meter-caption"><span><span class="status">Budget exceeded</span> · 118% used</span>
+<span><span class="num">$236.45</span> spent of <span class="num">$200.00</span></span></div></div></section><section class="section"><h2>No budget</h2><div class="hero is-none"><div class="hero-label">Spent this week</div>
+<div class="hero-figure">$212.30</div>
+<p><span class="status">No budget set.</span> <span class="muted">Set one to track what remains.</span></p>
+<div class="actions"><button type="button" class="button primary">Set budget</button></div></div></section></div>
+<section class="section"><h2>Stress test values (not demonstration data)</h2><div class="hero is-over"><div class="hero-label">Over budget by</div>
+<div class="hero-figure">$999999.00</div>
+<progress class="meter" max="100" value="100" aria-label="Budget used"></progress>
+<div class="meter-caption"><span><span class="status">Budget exceeded</span> · 100000000% used</span>
+<span><span class="num">$1000000.00</span> spent of <span class="num">$1.00</span></span></div></div>
+<div class="spaced"><div class="table-wrap"><table class="table"><colgroup><col class="col-id"><col class="col-date">
+<col class="col-category"><col><col class="col-amount"><col class="col-actions"></colgroup>
+<thead><tr><th class="id"><button type="button" class="sort">ID</button></th><th aria-sort="descending"><button type="button" class="sort">Date ↓</button></th>
+<th><button type="button" class="sort">Category</button></th><th>Description</th><th class="amount"><button type="button" class="sort">Amount</button></th>
+<th class="actions-head"><span class="visually-hidden">Actions</span></th></tr></thead>
+<tbody><tr>
+<td class="id num">9999999</td><td class="date num">28 Dec 2026</td>
+<td class="category">Outings and entertainment</td>
+<td class="description" title="A very long description to test truncation: annual membership renewal annual membership renewal annual membership renewal annual membership renewal annual membership renewal annual membership renewal ">A very long description to test truncation: annual membership renewal annual membership renewal annual membership renewal annual membership renewal annual membership renewal annual membership renewal </td>
+<td class="amount num">$1000000.00</td>
+<td class="row-actions"><button type="button" class="button quiet" aria-label="View expense 9999999">View</button><button type="button" class="button quiet" aria-label="Edit expense 9999999">Edit</button><button type="button" class="button quiet" aria-label="Delete expense 9999999">Delete</button></td></tr><tr>
+<td class="id num">1</td><td class="date num">28 Dec 2026</td>
+<td class="category">Household essentials</td>
+<td class="description" title="SupercalifragilisticexpialidociousSupercalifragilisticexpialidociousSupercalifragilisticexpialidocious">SupercalifragilisticexpialidociousSupercalifragilisticexpialidociousSupercalifragilisticexpialidocious</td>
+<td class="amount num">$0.01</td>
+<td class="row-actions"><button type="button" class="button quiet" aria-label="View expense 1">View</button><button type="button" class="button quiet" aria-label="Edit expense 1">Edit</button><button type="button" class="button quiet" aria-label="Delete expense 1">Delete</button></td></tr><tr>
+<td class="id num">2</td><td class="date num">28 Dec 2026</td>
+<td class="category">Groceries</td>
+<td class="description muted" title="No description">No description</td>
+<td class="amount num">$12.50</td>
+<td class="row-actions"><button type="button" class="button quiet" aria-label="View expense 2">View</button><button type="button" class="button quiet" aria-label="Edit expense 2">Edit</button><button type="button" class="button quiet" aria-label="Delete expense 2">Delete</button></td></tr></tbody></table></div></div></section>
+<div class="split">
+<section class="section"><h2>Loading</h2><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span>
+<button type="button" class="button primary loading" disabled><span class="spinner"></span>Saving…</button></section>
+<section class="section"><h2>Empty</h2><div class="empty"><p>No expenses match these filters.</p>
+<p class="muted">Remove a filter to see more.</p><button type="button" class="button secondary">Clear all filters</button></div></section>
+<section class="section"><h2>Error</h2><div class="notice is-error"><p><strong>The expense was not saved.</strong> Close other copies of the tracker, then try again.</p></div>
+<div class="field"><label>Amount (AUD)<input class="input num" aria-invalid="true" value="12.345"></label>
+<span class="error-text">Use at most two decimal places, for example 12.50.</span></div></section>
+<section class="section"><h2>Success</h2><span class="toast inline">Expense saved.</span></section></div>
+</main></body></html>

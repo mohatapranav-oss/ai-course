@@ -448,6 +448,24 @@ the manual testing of Feature 3. Not a spec feature.
 **Manual testing (2026-12-28):** the student manually tested all five
 features, confirmed they work and approved Feature 5.
 
+# Web interface
+
+Plan approved by the student on 2026-12-28. Owner for this coursework:
+AI-assisted (tests and implementation), student review. Each milestone is
+test-first and stops for review before it is committed.
+
+| Done | Milestone | Status |
+|---|---|---|
+| [x] | W1 Rules, Flask setup, security, layout, themes, demo freshness | Approved by the student with the design system (2026-12-28) |
+| [ ] | W2 Dashboard | Not started |
+| [ ] | W3 Expense table: sorting, paging, filters | Not started |
+| [ ] | W4 View, add, edit and delete | Not started |
+| [ ] | W5 Budgets (including Copy Previous Budget) and Analytics | Not started |
+| [ ] | W6 Demo reset, responsive polish, documentation | Not started |
+
+- Buttons, links and selection checkboxes appear only once they work.
+- Demonstration data is never regenerated without the user's confirmation.
+
 # Backlog (deferred; do not implement yet)
 
 ### Batch Expense Management
@@ -457,3 +475,8 @@ features, confirmed they work and approved Feature 5.
 - Support changing the category or date of multiple expenses.
 - Use appropriate validation and database transactions, so a batch change
   either completes fully or changes nothing.
+
+### Five-day recycle bin
+- Keep deleted expenses for five days, so they can be restored.
+- Remove them permanently after five days.
+- Needs a database change and separate approval.
