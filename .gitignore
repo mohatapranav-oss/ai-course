@@ -1,0 +1,19 @@
+# Python virtual environments
+.venv/
+venv/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local SQLite databases (may contain real financial data)
+*.db
+*.db3
+*.sqlite
+*.sqlite3
+
+# SQLite journal and temporary files
+*-journal
+*-wal
+*-shm
