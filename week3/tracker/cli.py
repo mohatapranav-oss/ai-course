@@ -849,7 +849,12 @@ def choose_week(today: date) -> date | None:
             return _CANCELLED
         if cleaned == "":
             return current
-        return budgets.week_start(date.fromisoformat(parse_calendar_date(cleaned)))
+        day = date.fromisoformat(parse_calendar_date(cleaned))
+        try:
+            budgets.week_end(day)
+        except OverflowError:
+            raise ValueError("That date is too far in the future.") from None
+        return budgets.week_start(day)
 
     chosen = prompt_until_valid("Date: ", parse_week)
     return None if chosen is _CANCELLED else chosen

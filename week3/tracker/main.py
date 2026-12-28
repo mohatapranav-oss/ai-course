@@ -5,6 +5,7 @@
 """
 
 import argparse
+import sqlite3
 from pathlib import Path
 
 import cli
@@ -58,8 +59,11 @@ def main(argv: list[str] | None = None) -> None:
 
     connection = database.connect(path)
     try:
-        database.create_tables(connection)
-        recycle.purge_expired(connection, clock.utc_now())
+        try:
+            database.create_tables(connection)
+            recycle.purge_expired(connection, clock.utc_now())
+        except sqlite3.DatabaseError:
+            raise SystemExit(database.unreadable_message(path)) from None
         cli.run_menu(connection, clock.today, demo=arguments.demo)
     finally:
         connection.close()

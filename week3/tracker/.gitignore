@@ -2,3 +2,15 @@
 *.csv
 # This computer's preferences
 settings.json
+# Exports, backups and logs that could hold financial information
+*.bak
+*.backup
+*.xlsx
+*.zip
+Takeout/
+*.log
+# Credentials
+.env
+# Desktop build output
+build/
+dist/

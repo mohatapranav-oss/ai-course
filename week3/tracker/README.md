@@ -93,6 +93,10 @@ it is from an earlier week, the Dashboard asks whether to keep or replace it.
 ## Keeping your data safe
 
 - To back up, stop the app, then copy `expenses.db` somewhere safe.
+- To restore, stop the app, rename the current `expenses.db` (keep it until you
+  have checked the result), then copy your backup into this folder under the
+  name `expenses.db`. Recycle bin items older than 120 hours are removed when
+  the app starts.
 - The app has no sign-in and the database is not encrypted. Anyone who can use
   your computer account can read it.
 - Never upload `expenses.db` to GitHub, an AI service or any website.

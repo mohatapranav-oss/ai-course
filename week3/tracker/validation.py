@@ -94,7 +94,7 @@ def parse_date(text: str, today: date) -> str:
 def parse_month(text: str) -> str:
     """Return a month typed as YYYY-MM, for example '2026-12'."""
     cleaned = text.strip()
-    if not _MONTH_PATTERN.fullmatch(cleaned) or not 1 <= int(cleaned[5:]) <= 12:
+    if not _MONTH_PATTERN.fullmatch(cleaned) or not 1 <= int(cleaned[5:]) <= 12 or cleaned.startswith("0000"):
         raise ValueError(
             "Please enter the month as YYYY-MM, for example 2026-12 for December 2026."
         )
@@ -125,6 +125,8 @@ def parse_expense_id(text: str) -> int:
     cleaned = text.strip()
     if not re.fullmatch(r"[0-9]+", cleaned) or int(cleaned) == 0:
         raise ValueError("Please enter an expense ID as a positive whole number.")
+    if len(cleaned) > 19 or int(cleaned) >= 2**63:  # the most SQLite can hold
+        raise ValueError("That expense ID is too large.")
     return int(cleaned)
 
 

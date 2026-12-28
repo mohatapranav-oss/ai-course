@@ -95,6 +95,15 @@ class ExpenseFilter:
     expense_id: int | None = None
 
 
+def unreadable_message(path: str | Path) -> str:
+    """What to tell the user when a database cannot be opened."""
+    return (
+        f"The expense database could not be opened: {path}. It may be damaged, "
+        "or in use by another program. Nothing was changed. Close other copies of "
+        "the tracker and try again, or restore a backup (see README.md)."
+    )
+
+
 def connect(path: str | Path) -> sqlite3.Connection:
     """Open a connection whose rows can be read by column name."""
     connection = sqlite3.connect(path)

@@ -8,6 +8,7 @@ Press Ctrl+C in the terminal to stop it.
 
 import argparse
 import socket
+import sqlite3
 import threading
 from collections.abc import Callable
 from datetime import date
@@ -15,6 +16,7 @@ from datetime import date
 from flask import Flask
 
 import clock
+import database
 import recycle
 import main as command_line
 import seed_demo
@@ -63,7 +65,11 @@ def main(argv: list[str] | None = None) -> None:
             "tracker. Close that copy first (press Ctrl+C in its window), or start "
             f"this one on another port, for example: --port {arguments.port + 1}"
         )
-    app = build_app(arguments.demo)
+    try:
+        app = build_app(arguments.demo)
+    except sqlite3.DatabaseError:
+        path = command_line.database_path(arguments.demo)
+        raise SystemExit(database.unreadable_message(path)) from None
     # Empty expired items from the Recycle Bin while the app stays open
     threading.Thread(
         target=recycle.purge_repeatedly,

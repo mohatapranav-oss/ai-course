@@ -482,9 +482,10 @@ Approved by the student on 2026-12-28; each is reviewed before the next.
 |---|---|---|
 | [x] | M7 Recycle bin | Approved by the student (2026-12-28) |
 | [x] | M8 Bulk deletion only (scope reduced by the student) | Manually tested and approved (2026-12-28) |
-| [ ] | M9 Security and final quality audit | Not started |
+| [x] | M9 Security and final quality audit | Approved by the student (2026-12-28) |
 
-Milestone 10 (Windows desktop application) starts only after these.
+Milestone 10 (Windows desktop application) starts only after these. The
+proposal in `DESKTOP.md` was approved on 2026-12-28.
 
 # Future milestone: Security and Financial Privacy
 

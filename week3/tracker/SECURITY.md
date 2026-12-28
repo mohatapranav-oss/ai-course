@@ -69,6 +69,40 @@ The app does not protect against these. Act on them yourself.
 - **No automatic backup.** A deleted expense can be restored for 5 days only.
   Deleted expenses stay in the database file until then.
 
+## Audit of 2026-12-28
+
+Done with temporary fictional databases.
+
+Confirmed:
+- SQL uses `?` placeholders; only fixed text is added to statements.
+- No unsafe HTML or script insertion was found, and no code that connects out.
+- Every route that changes data refuses a request without the token, and
+  unknown host names are refused. Hostile input caused no server errors.
+- No database, export or `.env` file appears in Git history (by file name).
+- Bulk deletion, restoring and single changes are transactions.
+
+Fixed: three command-line crashes (a huge ID, year 0000, a week beyond the
+calendar), an unreadable message for a damaged database, and missing ignore
+rules for backups, spreadsheets, archives, logs and build folders.
+
+Still open:
+- **Python 3.10 reached the end of its support in October 2026**, and ships
+  OpenSSL 1.1.1t and SQLite 3.40.1. The app makes no encrypted connections,
+  but the Python version should be upgraded before packaging.
+- **Libraries:** Pillow 12.3.0 has published vulnerabilities (used only for
+  the command-line chart, on the app's own data); so do the installed pip and
+  setuptools. Flask and the other web libraries had none listed.
+- Any program or other Windows account on this computer can use the web
+  version while it is running.
+- The terminal running the web version shows addresses, including search words.
+- There is no automatic backup and no database version number.
+
+Encryption and sign-in: **turn on Windows device encryption** if your computer
+offers it; it protects a lost or stolen computer at no cost. Encrypting the
+database inside the app would need a new library and a password that, if lost,
+loses the data. A password without encryption would not protect the file.
+Neither is recommended now, and neither is added without approval.
+
 ## Before sharing the app more widely
 
 Using the app from another device or over the internet needs a separate
