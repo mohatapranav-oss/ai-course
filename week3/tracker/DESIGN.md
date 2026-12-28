@@ -78,7 +78,25 @@ does nothing yet is not shown. Height 32px, 44px on touch screens.
 
 ## Tables
 
-- Columns: ID, Date, Category, Description, Amount, Actions.
+- Expenses page columns: ID, Date, Description, Category, Amount, then
+  Actions once they exist. The whole search, order and page are kept in the
+  page address, so Back returns to them.
+- 20, 50 or 100 rows per page; the count and total cover every match.
+- Date and amount each have one mode list; only that mode's fields show.
+- Pagination: Previous, page numbers, Next. Up to 7 pages show every number;
+  beyond that, the first, the last and the pages around the current one, with
+  "..." buttons. The current page is filled with the accent. Previous and Next
+  are greyed out at the ends.
+- Each "..." opens a small popover that accepts any page on its side. Enter or
+  Go jumps there; Escape or clicking outside closes it.
+- A "Sort by" list sits above the table and always matches the column arrow.
+  Changing the order or a filter returns to page 1. With a keyboard the list
+  applies on Enter or on leaving it, not on every arrow press.
+- Search fields turn off browser suggestions; no search history is stored.
+- On phones a "Filters (number)" button folds the filters away; the
+  description box and Search stay visible. Previous and Next sit under the
+  page numbers. Active filters share one row that scrolls sideways, and the
+  demonstration banner is compact, so results appear sooner.
 - Rows 36px; sticky header; 1px dividers; no stripes.
 - A sortable heading is a button showing an arrow and setting `aria-sort`.
 - Amounts are right-aligned in Plex Mono.
@@ -87,7 +105,8 @@ does nothing yet is not shown. Height 32px, 44px on touch screens.
 - Row actions appear on hover or keyboard focus, and always on phones and
   touch screens. Each has a spoken name that includes the expense number.
 - On phones the headings are hidden, so a "Sort by" list replaces them.
-- On tablets the ID column is hidden; the side panel still shows the ID.
+- On tablets the dashboard's short table hides the ID; the Expenses table
+  keeps it, and phones show it under each expense.
 - Above the table: search, filters and the match count. Each active filter is
   listed with a remove button, plus "Clear all filters".
 - Below: "Previous", page position and "Next".

@@ -33,6 +33,12 @@
           Dashboard
         </a>
       </li>
+      <li>
+        <a href="/expenses" {% if request.path == '/expenses' %}aria-current="page"{% endif %}>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          Expenses
+        </a>
+      </li>
     </ul>
     <button type="button" class="button quiet" id="theme-button">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>

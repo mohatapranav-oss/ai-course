@@ -9,7 +9,7 @@ import budgets
 import database
 from database import ExpenseFilter
 from validation import format_cents
-from web import dashboard
+from web import dashboard, expense_list
 
 blueprint = Blueprint("pages", __name__)
 
@@ -77,3 +77,11 @@ def home():
         problem=problem,
     )
     return page, 400 if problem else 200
+
+
+@blueprint.get("/expenses")
+def expenses():
+    """The searchable table. The whole search is held in the address."""
+    today = current_app.config["TODAY"]()
+    page = expense_list.build_page(get_connection(), request.args, today)
+    return render_template("expenses.html", **page), 400 if page["errors"] else 200

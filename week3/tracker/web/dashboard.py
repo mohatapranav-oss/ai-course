@@ -7,6 +7,8 @@ functions; nothing is calculated a second way here or in JavaScript.
 import sqlite3
 from datetime import date, timedelta
 
+from flask import url_for
+
 import analysis
 import budgets
 import database
@@ -58,6 +60,11 @@ def week_figures(connection: sqlite3.Connection, monday: date) -> dict:
         "summary": summary,
         "look": STATUS_LOOKS[summary.status],
         "spending": spending,
+        "category_links": {
+            name: url_for("pages.expenses", category=name, date_mode="range",
+                          **{"from": summary.week_start, "to": summary.week_end})
+            for name, _ in spending.totals
+        },
         "largest_total": max(cents for _, cents in spending.totals),
         "purchases": analysis.largest_non_grocery_purchases(connection, monday),
         "count": database.count_expenses(connection, week),

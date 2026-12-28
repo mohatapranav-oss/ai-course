@@ -458,7 +458,7 @@ test-first and stops for review before it is committed.
 |---|---|---|
 | [x] | W1 Rules, Flask setup, security, layout, themes, demo freshness | Approved by the student with the design system (2026-12-28) |
 | [x] | W2 Dashboard | Manually tested and approved by the student (2026-12-28) |
-| [ ] | W3 Expense table: sorting, paging, filters | Not started |
+| [x] | W3 Expense table: sorting, paging, filters | Manually tested and approved by the student, with numbered pages, Sort by list, compact phone layout and no field suggestions (2026-12-28) |
 | [ ] | W4 View, add, edit and delete | Not started |
 | [ ] | W5 Budgets (including Copy Previous Budget) and Analytics | Not started |
 | [ ] | W6 Demo reset, responsive polish, documentation | Not started |

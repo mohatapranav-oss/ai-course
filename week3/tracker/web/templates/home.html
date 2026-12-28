@@ -10,9 +10,9 @@
     {% if previous %}<a class="button secondary" href="/?week={{ previous.isoformat() }}">‹ Previous week</a>{% endif %}
     {% if next %}<a class="button secondary" href="/?week={{ next.isoformat() }}">Next week ›</a>{% endif %}
     {% if not is_current %}<a class="button quiet" href="/">Go to this week</a>{% endif %}
-    <form class="week-form" method="get" action="/">
+    <form class="week-form" method="get" action="/" autocomplete="off">
       <label class="visually-hidden" for="week">Any date in the week to show</label>
-      <input class="input" type="date" id="week" name="week" value="{{ monday.isoformat() }}" required>
+      <input class="input" type="date" id="week" name="week" value="{{ monday.isoformat() }}" autocomplete="off" required>
       <button type="submit" class="button secondary">Show week</button>
     </form>
   </div>
@@ -60,7 +60,7 @@
     <h2>Spending by category</h2>
     <div class="bars">
       {% for name, cents in spending.totals %}
-      <span class="bar-name">{{ name }}</span>
+      <a href="{{ category_links[name] }}" class="bar-name">{{ name }}</a>
       <svg preserveAspectRatio="none" viewBox="0 0 100 12" aria-hidden="true">
         <rect class="track" x="0" y="5" width="100" height="2"/>
         <rect class="bar" x="0" y="1" height="10" width="{{ [cents * 100 // largest_total, 1]|max if cents else 0 }}"/>
@@ -111,11 +111,12 @@
   {% else %}
   <div class="empty"><p>Nothing was spent in this week.</p><p class="muted">Choose another week above.</p></div>
   {% endif %}
+  <p><a class="button secondary" href="/expenses">View all expenses</a></p>
 </section>
 
 <p class="note section">
   {% if stored %}{{ "{:,}".format(stored) }} {{ "expense" if stored == 1 else "expenses" }} stored in {{ database_name }}.
   {% else %}No expenses are stored yet. Records will be saved in {{ database_name }}.{% endif %}
-  To add, change or search expenses, use the command-line app for now: <code>python main.py{% if demo %} --demo{% endif %}</code>
+  To add, change or delete expenses, use the command-line app for now: <code>python main.py{% if demo %} --demo{% endif %}</code>
 </p>
 {% endblock %}

@@ -40,7 +40,22 @@ _CREATE_INDEXES = (
 )
 
 _COLUMNS = "id, date, category, amount_cents, description"
-_NEWEST_FIRST = "ORDER BY date DESC, id DESC"
+
+# The only ORDER BY clauses that exist: {column: (ascending, descending)}.
+# Ties are broken newest first, so pages never overlap. Blank descriptions
+# always come last.
+_ORDERS = {
+    "date": ("date ASC, id ASC", "date DESC, id DESC"),
+    "id": ("id ASC", "id DESC"),
+    "amount": ("amount_cents ASC, date DESC, id DESC",
+               "amount_cents DESC, date DESC, id DESC"),
+    "category": ("category ASC, date DESC, id DESC",
+                 "category DESC, date DESC, id DESC"),
+    "description": (
+        "description IS NULL, description COLLATE NOCASE ASC, date DESC, id DESC",
+        "description IS NULL, description COLLATE NOCASE DESC, date DESC, id DESC",
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -145,14 +160,20 @@ def search_expenses(
     conditions: ExpenseFilter,
     limit: int | None = None,
     offset: int = 0,
+    sort: str = "date",
+    descending: bool = True,
 ) -> list[sqlite3.Row]:
-    """Return matching expenses, newest date first, then highest ID first.
+    """Return matching expenses, by default newest date then highest ID first.
 
     limit and offset select one page; limit=None returns every match.
+    sort must be a key of _ORDERS; anything else raises ValueError.
     """
+    if sort not in _ORDERS:
+        raise ValueError(f"Expenses cannot be sorted by {sort!r}.")
+    order = _ORDERS[sort][1 if descending else 0]
     where, values = _where_clause(conditions)
     return connection.execute(
-        f"SELECT {_COLUMNS} FROM expenses {where} {_NEWEST_FIRST} LIMIT ? OFFSET ?",
+        f"SELECT {_COLUMNS} FROM expenses {where} ORDER BY {order} LIMIT ? OFFSET ?",
         (*values, -1 if limit is None else limit, offset),
     ).fetchall()
 

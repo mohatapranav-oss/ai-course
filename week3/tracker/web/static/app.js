@@ -121,6 +121,111 @@ if (dialog) {
   });
 }
 
+// Expense search: show only the fields that belong to the chosen mode
+const searchForm = byId("search-form");
+if (searchForm) {
+  const searchButton = byId("search-button");
+
+  ["date", "amount"].forEach((kind) => {
+    const select = byId(`f-${kind}_mode`);
+    select.addEventListener("change", () => {
+      searchForm.querySelectorAll(`[data-mode^="${kind}:"]`).forEach((field) => {
+        field.hidden = field.dataset.mode !== `${kind}:${select.value}`;
+      });
+    });
+  });
+
+  // Leave empty and hidden fields out of the address, and show progress
+  searchForm.addEventListener("submit", () => {
+    Array.from(searchForm.elements).forEach((field) => {
+      if (field.name && (!field.value || field.closest("[hidden]"))) field.disabled = true;
+    });
+    searchButton.classList.add("loading");
+  });
+  // Coming back with the Back button must not leave the form disabled
+  window.addEventListener("pageshow", () => {
+    Array.from(searchForm.elements).forEach((field) => { field.disabled = false; });
+    searchButton.classList.remove("loading");
+  });
+
+  // Narrow screens: show or hide the filters
+  const toggle = searchForm.querySelector(".filters-toggle");
+  toggle.addEventListener("click", () => {
+    toggle.setAttribute("aria-expanded", String(searchForm.classList.toggle("open")));
+  });
+
+  // Sort as soon as a choice is made with a mouse or finger. With a keyboard,
+  // wait for Enter or for focus to leave, so arrowing through does not reload.
+  const sortBy = document.querySelector("[data-sort]");
+  if (sortBy) {
+    let usingKeys = false;
+    const apply = () => {
+      const chosen = sortBy.querySelector("option[selected]");
+      if (!chosen || sortBy.value !== chosen.value) searchForm.requestSubmit(searchButton);
+    };
+    sortBy.addEventListener("pointerdown", () => { usingKeys = false; });
+    sortBy.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") apply();
+      else usingKeys = true;
+    });
+    sortBy.addEventListener("change", () => { if (!usingKeys) apply(); });
+    sortBy.addEventListener("blur", apply);
+  }
+}
+
+// Page numbers: each "..." opens a box for typing any page on its side
+const jumps = Array.from(document.querySelectorAll(".page-jump")).map((form) => ({
+  form,
+  button: document.querySelector(`[aria-controls="${form.id}"]`),
+  input: form.querySelector('input[name="page"]'),
+  error: form.querySelector(".error-text"),
+}));
+
+function closeJump(jump) {
+  jump.form.hidden = true;
+  jump.button.setAttribute("aria-expanded", "false");
+}
+
+jumps.forEach((jump) => {
+  jump.button.addEventListener("click", () => {
+    const opening = jump.form.hidden;
+    jumps.forEach(closeJump);
+    if (!opening) return;
+    jump.form.hidden = false;
+    jump.button.setAttribute("aria-expanded", "true");
+    jump.input.value = "";
+    jump.input.removeAttribute("aria-invalid");
+    jump.error.hidden = true;
+    jump.input.focus();
+  });
+
+  jump.form.addEventListener("submit", (event) => {
+    const typed = jump.input.value.trim();
+    const { min, max } = jump.form.dataset;
+    if (/^\d+$/.test(typed) && Number(typed) >= Number(min) && Number(typed) <= Number(max)) return;
+    event.preventDefault();
+    jump.error.textContent = min === max
+      ? `Only page ${min} can be entered here.`
+      : `Enter a whole number from ${min} to ${max}.`;
+    jump.error.hidden = false;
+    jump.input.setAttribute("aria-invalid", "true");
+    jump.input.focus();
+  });
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  jumps.filter((jump) => !jump.form.hidden).forEach((jump) => {
+    closeJump(jump);
+    jump.button.focus();
+  });
+});
+document.addEventListener("pointerdown", (event) => {
+  jumps.filter((jump) => !jump.form.contains(event.target) && !jump.button.contains(event.target))
+    .forEach(closeJump);
+});
+window.addEventListener("pageshow", () => jumps.forEach(closeJump));
+
 // A success message saved just before the page reloaded
 const waiting = recall("sessionStorage", "toast");
 if (waiting) {

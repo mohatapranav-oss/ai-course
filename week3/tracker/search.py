@@ -164,7 +164,13 @@ def describe_criteria(criteria: SearchCriteria, today: date) -> list[str]:
 
 
 def get_page(
-    connection: sqlite3.Connection, criteria: SearchCriteria, today: date, page_number: int
+    connection: sqlite3.Connection,
+    criteria: SearchCriteria,
+    today: date,
+    page_number: int,
+    page_size: int = PAGE_SIZE,
+    sort: str = "date",
+    descending: bool = True,
 ) -> ResultsPage:
     """Return one page of matching expenses, read fresh from the database.
 
@@ -173,12 +179,20 @@ def get_page(
     """
     conditions = _to_filter(criteria, today)
     total = database.count_expenses(connection, conditions)
-    page_count = max(1, -(-total // PAGE_SIZE))  # round up, at least one page
+    page_count = max(1, -(-total // page_size))  # round up, at least one page
     page_number = min(max(1, page_number), page_count)
     expenses = database.search_expenses(
-        connection, conditions, limit=PAGE_SIZE, offset=(page_number - 1) * PAGE_SIZE
+        connection, conditions, limit=page_size, offset=(page_number - 1) * page_size,
+        sort=sort, descending=descending,
     )
     return ResultsPage(expenses, total, page_number, page_count)
+
+
+def total_cents(
+    connection: sqlite3.Connection, criteria: SearchCriteria, today: date
+) -> int:
+    """Return the total of every matching expense, not just one page."""
+    return database.total_amount_cents(connection, _to_filter(criteria, today))
 
 
 def matches(

@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}Expenses{% endblock %}
+
+{% macro box(name, label, type="text", mode=None, hint="", extra="", inputmode="") %}
+<div class="field {{ extra }}"{% if mode %} data-mode="{{ mode }}"{% if typed.get(mode.split(':')[0] ~ '_mode') != mode.split(':')[1] %} hidden{% endif %}{% endif %}>
+  <label for="f-{{ name }}">{{ label }}</label>
+  <input class="input" id="f-{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ typed.get(name, '') }}"
+         autocomplete="off" {% if hint %}placeholder="{{ hint }}"{% endif %} {% if inputmode %}inputmode="{{ inputmode }}"{% endif %}
+         {% if errors.get(name) %}aria-invalid="true" aria-describedby="search-errors"{% endif %}>
+</div>
+{% endmacro %}
+
+{% macro choice(name, label, options, mode=None, extra="") %}
+<div class="field {{ extra }}"{% if mode %} data-mode="{{ mode }}"{% if typed.get(mode.split(':')[0] ~ '_mode') != mode.split(':')[1] %} hidden{% endif %}{% endif %}>
+  <label for="f-{{ name }}">{{ label }}</label>
+  <select class="input" id="f-{{ name }}" name="{{ name }}" autocomplete="off">
+    {% for value, text in options %}
+    <option value="{{ value }}"{% if typed.get(name, '') == value|string %} selected{% endif %}>{{ text }}</option>
+    {% endfor %}
+  </select>
+</div>
+{% endmacro %}
+
+{% block content %}
+<div class="page-header"><h1>Expenses</h1></div>
+
+<form class="toolbar{{ ' open' if filters_open }}" id="search-form" method="get" action="/expenses" role="search" aria-label="Search expenses" autocomplete="off">
+  {{ box("q", "Search descriptions", "search", hint="For example, coffee", extra="grow") }}
+  <button type="button" class="button secondary filters-toggle" aria-expanded="{{ 'true' if filters_open else 'false' }}" aria-controls="more-filters">Filters{% if chips %} ({{ chips|length }}){% endif %}</button>
+  <div class="toolbar-filters" id="more-filters">
+  {{ choice("date_mode", "Date", [("", "Any date"), ("exact", "Exact date"), ("range", "Date range"), ("month", "Month"), ("recent", "Recent period")]) }}
+  {{ box("date", "On date", "date", mode="date:exact") }}
+  {{ box("from", "From date", "date", mode="date:range") }}
+  {{ box("to", "To date", "date", mode="date:range") }}
+  {{ box("month", "Month and year", "month", mode="date:month", hint="YYYY-MM") }}
+  {% set periods = [] %}
+  {% for days in recent_periods %}{% set _ = periods.append((days, "Today" if days == 1 else "Last " ~ days ~ " days")) %}{% endfor %}
+  {{ choice("recent", "Period", periods, mode="date:recent") }}
+  {% set category_options = [("", "All categories")] %}
+  {% for name in categories %}{% set _ = category_options.append((name, name)) %}{% endfor %}
+  {{ choice("category", "Category", category_options) }}
+  {{ choice("amount_mode", "Amount", [("", "Any amount"), ("exact", "Exact amount"), ("range", "Amount range")]) }}
+  {{ box("amount", "Amount (AUD)", mode="amount:exact", inputmode="decimal") }}
+  {{ box("min", "At least (AUD)", mode="amount:range", inputmode="decimal") }}
+  {{ box("max", "At most (AUD)", mode="amount:range", inputmode="decimal") }}
+  {{ box("id", "Expense ID", extra="narrow", inputmode="numeric") }}
+  </div>
+  {% if errors and order != "date-desc" %}<input type="hidden" name="order" value="{{ order }}">{% endif %}
+  {% if per != page_sizes[0] %}<input type="hidden" name="per" value="{{ per }}">{% endif %}
+  <button type="submit" class="button primary" id="search-button"><span class="spinner" aria-hidden="true"></span>Search</button>
+</form>
+
+{% if errors %}
+<div class="notice is-error" role="alert" id="search-errors">
+  <p><strong>Correct the search above to see results.</strong></p>
+  {% for message in errors.values() %}<p>{{ message }}</p>{% endfor %}
+  <div class="actions"><a class="button secondary" href="{{ clear_link }}">Clear all filters</a></div>
+</div>
+{% else %}
+{% if page_problem %}<div class="notice" role="alert">{{ page_problem }}</div>{% endif %}
+<div class="filters">
+  {% if chips %}<div class="chips">{% endif %}
+  {% for chip in chips %}
+  <span class="chip">{{ chip.label }}<a class="button quiet" href="{{ chip.remove }}" aria-label="Remove filter {{ chip.label }}">×</a></span>
+  {% endfor %}
+  {% if chips %}<a class="button quiet" href="{{ clear_link }}">Clear all filters</a></div>{% endif %}
+  <div class="sort-by push">
+    <label for="f-order">Sort by</label>
+    <select class="input" id="f-order" name="order" form="search-form" autocomplete="off" data-sort>
+      {% for value, text in order_labels.items() %}
+      <option value="{{ value }}"{% if value == order %} selected{% endif %}>{{ text }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <p class="match-summary" role="status">
+    <span>{{ "{:,}".format(results.total_count) }} matching {{ "expense" if results.total_count == 1 else "expenses" }}</span>
+    · <strong class="num">{{ total_cents|money }}</strong> in total
+  </p>
+</div>
+
+{% if results.total_count %}
+<div class="table-wrap">
+  <table class="table table-full">
+    <caption class="visually-hidden">Matching expenses</caption>
+    <colgroup><col class="col-id"><col class="col-date"><col><col class="col-category"><col class="col-amount"></colgroup>
+    <thead>
+      <tr>
+        {% for heading in headings %}
+        <th class="{{ heading.name }}"{% if heading.sorted %} aria-sort="{{ heading.sorted }}"{% endif %}><a class="sort" href="{{ heading.link }}">{{ heading.label }}{% if heading.sorted %} {{ "↑" if heading.sorted == "ascending" else "↓" }}{% endif %}</a></th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for expense in results.expenses %}
+      <tr data-expense-id="{{ expense['id'] }}">
+        <td class="id num">{{ expense["id"] }}</td>
+        <td class="date num">{{ expense["date"]|short_date }}</td>
+        <td class="description{{ '' if expense['description'] else ' muted' }}" title="{{ expense['description'] or '' }}">{{ expense["description"] or "No description" }}</td>
+        <td class="category">{{ expense["category"] }}</td>
+        <td class="amount num">{{ expense["amount_cents"]|money }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<nav class="pagination" aria-label="Pages">
+  <div class="page-sizes">
+    Expenses per page
+    {% for size, link in size_links %}
+    <a href="{{ link }}"{% if size == per %} aria-current="true"{% endif %}>{{ size }}</a>
+    {% endfor %}
+  </div>
+  <span class="muted">Page {{ results.page_number }} of {{ "{:,}".format(results.page_count) }}</span>
+  <div class="pager">
+    {% if previous_link %}<a class="button secondary" href="{{ previous_link }}">Previous</a>
+    {% else %}<span class="button secondary" aria-disabled="true">Previous</span>{% endif %}
+    {% for item in pages %}
+    {% if item.side %}<button type="button" class="page gap" aria-expanded="false" aria-controls="jump-{{ item.side }}" aria-label="Go to {{ 'an earlier' if item.side == 'before' else 'a later' }} page">…</button>
+    {% else %}<a class="page" href="{{ item.link }}" aria-label="Page {{ item.number }}"{% if item.number == results.page_number %} aria-current="page"{% endif %}>{{ item.number }}</a>{% endif %}
+    {% endfor %}
+    {% if next_link %}<a class="button secondary" href="{{ next_link }}">Next</a>
+    {% else %}<span class="button secondary" aria-disabled="true">Next</span>{% endif %}
+    {% for jump in jumps %}
+    <form class="page-jump" id="jump-{{ jump.side }}" data-gap="{{ jump.side }}" data-min="{{ jump.low }}" data-max="{{ jump.high }}" method="get" action="/expenses" autocomplete="off" novalidate hidden>
+      <label for="page-{{ jump.side }}">Page number, {{ jump.low }} to {{ jump.high }}</label>
+      <div class="page-jump-row">
+        <input class="input num" id="page-{{ jump.side }}" name="page" type="text" inputmode="numeric" autocomplete="off">
+        <button type="submit" class="button primary">Go</button>
+      </div>
+      <p class="error-text" role="alert" hidden></p>
+      {% for name, value in kept.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    </form>
+    {% endfor %}
+  </div>
+</nav>
+{% elif stored %}
+<div class="empty">
+  <p>No expenses match this search.</p>
+  <p class="muted">Remove a filter to see more.</p>
+</div>
+{% else %}
+<div class="empty">
+  <p>No expenses are stored yet.</p>
+  <p class="muted">For now, add them with the command-line app.</p>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}
