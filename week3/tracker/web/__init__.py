@@ -23,7 +23,7 @@ import recycle
 import seed_demo
 from validation import CATEGORIES
 from web import demo as demo_routes
-from web import budget_api, expense_api, pages, recycle_api, settings_api
+from web import budget_api, bulk_api, expense_api, pages, recycle_api, settings_api
 
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; base-uri 'none'; form-action 'self'; "
@@ -73,6 +73,7 @@ def create_app(
     app.register_blueprint(budget_api.blueprint)
     app.register_blueprint(settings_api.blueprint)
     app.register_blueprint(recycle_api.blueprint)
+    app.register_blueprint(bulk_api.blueprint)
     if demo:
         app.register_blueprint(demo_routes.blueprint)
     app.teardown_appcontext(pages.close_connection)

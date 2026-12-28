@@ -5,8 +5,11 @@ button returns to the same search, order and page. Validation and matching
 come from validation.py and search.py; SQLite filters, sorts and pages.
 """
 
+import hashlib
+import json
 import sqlite3
 from collections.abc import Mapping
+from dataclasses import asdict
 from datetime import date
 from urllib.parse import parse_qs
 
@@ -51,6 +54,12 @@ ORDER_LABELS = {
     "amount-asc": "Amount: Lowest first",
 }
 ALL_PAGES_UP_TO = 7  # with more pages than this, the middle ones are hidden
+
+
+def version_of(row: sqlite3.Row) -> str:
+    """A short fingerprint of an expense's values, to notice later changes."""
+    values = [row["date"], row["category"], row["amount_cents"], row["description"]]
+    return hashlib.sha256(json.dumps(values).encode()).hexdigest()[:16]
 
 
 def page_numbers(current: int, count: int) -> list[int | str]:
@@ -269,6 +278,10 @@ def build_page(connection: sqlite3.Connection, args: Mapping[str, str], today: d
 
     return {
         "typed": args,
+        # What is being searched for, whatever the page or order
+        "filter_key": json.dumps(asdict(criteria), sort_keys=True) if criteria else "",
+        "row_versions": {row["id"]: version_of(row) for row in results.expenses}
+        if results else {},
         "errors": errors,
         "results": results,
         "total_cents": total_cents,

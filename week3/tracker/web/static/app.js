@@ -256,3 +256,6 @@ byId("new-day-reload").addEventListener("click", () => window.location.reload())
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDate(); });
 window.addEventListener("focus", checkDate);
 setInterval(checkDate, 60000);
+
+// A selection of expenses is kept only while moving around the Expenses page
+if (window.location.pathname !== "/expenses") remember("sessionStorage", "selection", "");

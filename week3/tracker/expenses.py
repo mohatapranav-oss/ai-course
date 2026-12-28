@@ -76,3 +76,13 @@ def remove_expense(
     """
     deleted_at = clock.to_storage(now or clock.utc_now())
     return database.recycle_expense(connection, expense_id, deleted_at, expected)
+
+
+def remove_expenses(
+    connection: sqlite3.Connection, expected: dict[int, tuple], now: datetime
+) -> bool:
+    """Move several expenses to the recycle bin, all or none.
+
+    expected maps each ID to the values the person saw.
+    """
+    return database.recycle_expenses(connection, expected, clock.to_storage(now))

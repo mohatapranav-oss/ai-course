@@ -481,7 +481,7 @@ Approved by the student on 2026-12-28; each is reviewed before the next.
 | Done | Task | Status |
 |---|---|---|
 | [x] | M7 Recycle bin | Approved by the student (2026-12-28) |
-| [ ] | M8 Bulk addition, selection, editing and deletion | Not started |
+| [x] | M8 Bulk deletion only (scope reduced by the student) | Manually tested and approved (2026-12-28) |
 | [ ] | M9 Security and final quality audit | Not started |
 
 Milestone 10 (Windows desktop application) starts only after these.
@@ -558,12 +558,9 @@ conflicting changes are settled, and present these before any code.
 # Backlog (deferred; do not implement yet)
 
 ### Batch Expense Management
-- Add multiple expenses consecutively.
-- Select and delete multiple expenses with confirmation.
-- Edit multiple expenses consecutively.
-- Support changing the category or date of multiple expenses.
-- Use appropriate validation and database transactions, so a batch change
-  either completes fully or changes nothing.
+Reduced by the student on 2026-12-28 to bulk deletion only (Milestone 8).
+Bulk addition and bulk editing are no longer required. There is deliberately
+no option that deletes the whole database.
 
 ### Five-day recycle bin
 Approved 2026-12-28 as Milestone 7.

@@ -237,6 +237,20 @@ a.sort { text-decoration: none; }
   .bin-actions { grid-column: 2 / -1; justify-content: flex-start; }
 }
 
+/* Selecting several expenses */
+.selection-bar { position: sticky; bottom: var(--s3); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin-top: var(--s3); box-shadow: var(--shadow); padding: var(--s2) var(--s3); background: var(--surface); border: 1px solid var(--control); border-radius: var(--r-panel); font-size: var(--t-sm); }
+.selection-bar .push { margin-left: auto; }
+.selection-all { display: none; }
+.col-pick { width: 44px; }
+.table td.pick, .table th.pick { padding: 0 var(--s3); text-overflow: clip; }
+.table tbody tr.picked { background: var(--selected); }
+.selecting .row-actions .button { visibility: hidden; }
+@media (max-width: 760px) {
+  .selection-all { display: inline-flex; width: 100%; }
+  .table.selecting tbody tr { position: relative; padding-left: 48px; }
+  .table.selecting td.pick { position: absolute; left: var(--s3); top: 50%; transform: translateY(-50%); padding: 0; }
+}
+
 /* Budgets and the category chart */
 .fold summary { cursor: pointer; color: var(--accent); font-size: var(--t-sm); padding: var(--s2) 0; }
 .fold[open] summary { margin-bottom: var(--s2); }

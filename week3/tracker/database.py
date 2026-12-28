@@ -424,6 +424,22 @@ def replace_budget(
     return cursor.rowcount == 1
 
 
+def _move_to_bin(
+    connection: sqlite3.Connection, expense_id: int, deleted_at: str, expected: tuple | None
+) -> bool:
+    """One move, inside the caller's transaction."""
+    where = " WHERE id = ?" + ("" if expected is None else _UNCHANGED)
+    values = (expense_id, *(expected or ()))
+    moved = connection.execute(
+        "INSERT INTO recycle_bin (expense_id, date, category, amount_cents, "
+        "description, deleted_at) SELECT " + _COLUMNS + ", ? FROM expenses" + where,
+        (deleted_at, *values),
+    ).rowcount
+    if moved:
+        connection.execute("DELETE FROM expenses" + where, values)
+    return moved == 1
+
+
 def recycle_expense(
     connection: sqlite3.Connection,
     expense_id: int,
@@ -435,17 +451,25 @@ def recycle_expense(
     Returns False, changing nothing, if the ID is missing or the expense no
     longer matches expected.
     """
-    where = " WHERE id = ?" + ("" if expected is None else _UNCHANGED)
-    values = (expense_id, *(expected or ()))
     with connection:
-        moved = connection.execute(
-            "INSERT INTO recycle_bin (expense_id, date, category, amount_cents, "
-            "description, deleted_at) SELECT " + _COLUMNS + ", ? FROM expenses" + where,
-            (deleted_at, *values),
-        ).rowcount
-        if moved:
-            connection.execute("DELETE FROM expenses" + where, values)
-    return moved == 1
+        return _move_to_bin(connection, expense_id, deleted_at, expected)
+
+
+def recycle_expenses(
+    connection: sqlite3.Connection, expected: dict[int, tuple], deleted_at: str
+) -> bool:
+    """Move several expenses in one transaction: all of them, or none.
+
+    expected maps each ID to (date, category, amount_cents, description).
+    """
+    try:
+        with connection:
+            for expense_id, values in expected.items():
+                if not _move_to_bin(connection, expense_id, deleted_at, values):
+                    raise LookupError(expense_id)  # undoes the earlier moves
+    except LookupError:
+        return False
+    return True
 
 
 def recycle_totals(connection: sqlite3.Connection) -> tuple[int, int, int]:

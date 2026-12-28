@@ -450,6 +450,15 @@ Deleting a transaction must require user confirmation.
   deletes into the bin but does not list or restore it.
 - Restoring never overwrites or duplicates an expense.
 
+### Deleting several expenses
+
+- "Select expenses" on the Expenses page adds checkboxes. A selection is kept
+  across pages of the same search and cleared when the search changes.
+- The count and exact total are shown, and one confirmation covers the batch.
+- Up to 500 expenses move to the recycle bin in one transaction. If any has
+  changed or gone since it was shown, nothing is deleted.
+- There is no bulk addition, bulk editing or delete-everything option.
+
 ## 9. Development Approach
 
 The application will be developed incrementally using

@@ -171,6 +171,14 @@ when a week has none; otherwise "Edit budget" is secondary. Copying the
 previous budget is offered only on Budgets, names the amount and source week,
 and asks first.
 
+## Selecting several expenses
+
+Normal mode shows the table unchanged. "Select expenses" (secondary, beside
+"+ Add expense") adds a checkbox column, hides row menus and turns row clicks
+into selecting. Selected rows use `--selected`. A bar pinned to the bottom of
+the window shows the count and total with Delete selected (danger) and Cancel.
+On a phone, "Select all on this page" sits in that bar. Escape leaves the mode.
+
 ## Recycle Bin page
 
 A list, not the full table: checkbox, description with ID, date, category,

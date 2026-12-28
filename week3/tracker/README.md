@@ -49,6 +49,9 @@ A week runs from Monday to Sunday.
 
 ## Deleting and restoring
 
+To delete several at once, open **Expenses**, choose **Select expenses**, tick
+rows and choose **Delete selected** (up to 500 at a time).
+
 Deleting moves an expense to the **Recycle Bin** for 5 days (120 hours). There
 you can restore it, delete it permanently, or empty the bin. Deleted expenses
 are not counted anywhere. The command-line version also deletes into the bin,
